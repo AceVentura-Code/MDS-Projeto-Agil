@@ -1,0 +1,24 @@
+# Dependências e builds
+node_modules/
+dist/
+build/
+.next/
+.cache/
+
+# Netlify
+.netlify/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Ficheiros temporários do Office
+~$*

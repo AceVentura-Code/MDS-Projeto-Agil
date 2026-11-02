@@ -1,0 +1,67 @@
+# Projeto Ágil — MDS (ISEC)
+
+Página web interativa sobre **[tema por escolher]**, desenvolvida com Scrum.
+A página corre no **Netlify** e inclui um **chatbot (BOTSchool.ai)** que responde a perguntas sobre o conteúdo.
+
+Enunciado: [docs/enunciado.pdf](docs/enunciado.pdf)
+
+## Equipa
+
+| Nome | Número | Papel |
+|------|--------|-------|
+|      |        | Product Owner |
+|      |        | Scrum Master |
+|      |        | Developer |
+|      |        | Developer |
+|      |        | Developer |
+
+## Links
+
+- Site (Netlify): _por definir_
+- Ferramenta de backlog / burndown: _por definir_
+- Chatbot (BOTSchool.ai): _por definir_
+- Design Thinking (Miro, etc.): _por definir_
+
+## Estrutura do repositório
+
+```
+site/             código da página web (deploy no Netlify)
+chatbot/          fontes da base de conhecimento e perguntas de teste do chatbot
+docs/
+  enunciado.pdf
+  design-thinking/  resultado da sessão de Design Thinking
+  planeamento/      visão, objetivos, requisitos, release plan, regras, Definition of Done
+  sprints/          um ficheiro por sprint (goal, backlog, burndown, review, retrospetiva)
+  atas/             atas das daily scrums e outras reuniões
+  uso-de-ia.md      registo das ferramentas de IA usadas e para quê
+relatorio/        relatório final
+apresentacao/     apresentação final (15 min + 5 min de discussão)
+```
+
+## Calendário
+
+| Data | P1 — terça (2 sprints) | P2 — segunda (3 sprints) |
+|------|------------------------|--------------------------|
+| 27/out | Design Thinking, Release Planning, Sprint 1 Planning | — |
+| 02/nov | — | Design Thinking · equipa e tema na Wiki |
+| 03/nov | 1.º "dia" do Sprint 1 em aula | — |
+| 09/nov | — | Release Planning, Sprint 1 Planning |
+| 10/nov | Review + Retro S1, Planning S2 | — |
+| 16/nov | — | Review + Retro S1, Planning S2 |
+| 17/nov | Review + Retro S2, **apresentação final** | — |
+| 23/nov | — | Review + Retro S2, Planning S3 |
+| 30/nov | — | Review + Retro S3, **apresentação final** |
+
+Cada sprint tem 3 "dias" de 2 horas. Há demo no fim de cada sprint.
+
+## Entregáveis finais
+
+- [ ] Resultado do Design Thinking
+- [ ] Plano do projeto (objetivos, visão, requisitos gerais, release plan, regras, Definition of Done)
+- [ ] Product backlog
+- [ ] Sprint goals, sprint backlogs e burndown charts
+- [ ] Atas das reviews e retrospetivas
+- [ ] Produto (URL do Netlify)
+- [ ] Relatório final
+- [ ] Apresentação
+- [ ] Link para a ferramenta de backlog
