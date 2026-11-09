@@ -9,16 +9,16 @@ Enunciado: [docs/enunciado.pdf](docs/enunciado.pdf)
 
 | Nome | Número | Papel |
 |------|--------|-------|
-|      |        | Product Owner |
-|      |        | Scrum Master |
-|      |        | Developer |
-|      |        | Developer |
-|      |        | Developer |
+| Tiago Oliveira|        | Product Owner |
+| Marco Portela |        | Scrum Master |
+| João Ventura|        | Tech Lead |
+| Miguel Cerqueira|        | Developer |
+| João Oliveira |        | Developer |
 
 ## Links
 
-- Site (Netlify): _por definir_
-- Ferramenta de backlog / burndown: _por definir_
+- Site (Netlify): [https://mds-isec-devops.netlify.app/](https://mds-isec-devops.netlify.app/)
+- Ferramenta de backlog / burndown: [Jira](https://isec-team-tpmds.atlassian.net/jira/software/projects/SCRUM/boards/1/backlog)
 - Chatbot (BOTSchool.ai): _por definir_
 - Design Thinking (Miro, etc.): _por definir_
 
