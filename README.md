@@ -1,6 +1,6 @@
 # Projeto Ágil — MDS (ISEC)
 
-Página web interativa sobre **[tema por escolher]**, desenvolvida com Scrum.
+Página web interativa sobre **DevOps e Platform Engineering**, desenvolvida com Scrum.
 A página corre no **Netlify** e inclui um **chatbot (BOTSchool.ai)** que responde a perguntas sobre o conteúdo.
 
 Enunciado: [docs/enunciado.pdf](docs/enunciado.pdf)
@@ -25,7 +25,7 @@ Enunciado: [docs/enunciado.pdf](docs/enunciado.pdf)
 ## Estrutura do repositório
 
 ```
-site/             código da página web (deploy no Netlify)
+src/              código da página web — React + TypeScript + Tailwind + Vite (base directory no Netlify)
 chatbot/          fontes da base de conhecimento e perguntas de teste do chatbot
 docs/
   enunciado.pdf
@@ -65,3 +65,11 @@ Cada sprint tem 3 "dias" de 2 horas. Há demo no fim de cada sprint.
 - [ ] Relatório final
 - [ ] Apresentação
 - [ ] Link para a ferramenta de backlog
+
+## Desenvolvimento local
+
+```bash
+cd src
+npm install
+npm run dev
+```
