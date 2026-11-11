@@ -19,10 +19,14 @@ export default function App() {
           <a href="#top" className="font-mono text-sm font-medium">
             dev<span className="text-rust">∞</span>ops<span className="text-ink-soft">/platform</span>
           </a>
-          <nav className="hidden gap-6 font-mono text-xs md:flex">
+          <nav className="flex gap-6 font-mono text-xs">
             {nav.map((n) => (
-              <a key={n.href} href={n.href} className="text-ink-soft transition hover:text-rust">{n.label}</a>
+              <a key={n.href} href={n.href} className="hidden text-ink-soft transition hover:text-rust md:inline">{n.label}</a>
             ))}
+            {/* O quiz é outra página; aparece também no telemóvel, onde as secções não cabem. */}
+            <a href="/quiz.html" className="text-ink-soft transition hover:text-rust">
+              Quiz <span aria-hidden>→</span>
+            </a>
           </nav>
         </div>
       </header>

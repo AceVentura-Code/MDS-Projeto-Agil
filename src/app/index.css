@@ -14,6 +14,24 @@
 }
 
 @layer base {
+  /* Movimento. Curvas: ease-out para o que entra ou sai; ease-in-out para o que já está no ecrã.
+     Durações: interface abaixo de 300 ms e saídas ~20 % mais rápidas que entradas.
+     "slow" fica para momentos raros (fim do deploy, tema de incidente). Também lidos em JS (simulacao/motion.ts). */
+  :root {
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
+    --dur-fast: 150ms;
+    --dur-exit: 180ms;
+    --dur-base: 240ms;
+    --dur-shake: 280ms;
+    --dur-slow: 480ms;
+    --stagger: 40ms;
+    --shift: 16px;
+    --pulse: 1.6s;
+    --pulse-urgent: 1s;
+    /* Movimento contínuo para ao fim de poucos ciclos (< 5 s, WCAG 2.2.2). */
+    --pulse-count: 3;
+  }
   html {
     scroll-behavior: smooth;
   }
@@ -43,7 +61,156 @@
   animation: flow 1.6s linear infinite;
 }
 
+/* Na simulação, o tracejado da fase a correr anda só alguns ciclos e depois fica parado. */
+.flow.sim-flow-brief { animation-iteration-count: var(--pulse-count); }
+
 @media (prefers-reduced-motion: reduce) {
   .rise, .flow { animation: none; }
   html { scroll-behavior: auto; }
+}
+
+/* ---------- Simulação (quiz) ----------
+   Só transform e opacity. As entradas usam fill "backwards" para não prenderem a opacidade
+   final (as classes do Tailwind, como opacity-50, continuam a mandar depois da animação). */
+
+@keyframes sim-in-x { from { opacity: 0; transform: translateX(var(--shift)); } }
+@keyframes sim-in-y { from { opacity: 0; transform: translateY(8px); } }
+@keyframes sim-drop { from { opacity: 0; transform: translateY(calc(var(--shift) * -0.75)); } }
+@keyframes sim-fade { from { opacity: 0; } }
+@keyframes sim-pop { 50% { transform: scale(1.03); } }
+@keyframes sim-glyph { from { opacity: 0; transform: scale(0.5); } }
+@keyframes sim-halo {
+  from { opacity: 0.35; transform: scale(1); }
+  to { opacity: 0; transform: scale(2); }
+}
+@keyframes sim-falter {
+  0% { opacity: 0.25; }
+  40% { opacity: 1; }
+  65% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+@keyframes sim-ring {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.6; }
+}
+@keyframes sim-live { 50% { opacity: 0.3; } }
+@keyframes sim-stamp { from { opacity: 0; transform: scale(1.2) rotate(-4deg); } }
+
+@layer components {
+  /* Cartão da pergunta e opções em cascata. */
+  .sim-card-in { animation: sim-in-x var(--dur-base) var(--ease-out) backwards; }
+  .sim-opt {
+    --shift: 8px;
+    animation: sim-in-x var(--dur-base) var(--ease-out) backwards;
+    animation-delay: calc((var(--i, 0) + 1) * var(--stagger));
+  }
+  .sim-rise { animation: sim-in-y var(--dur-base) var(--ease-out) backwards; animation-delay: var(--stagger); }
+  .sim-rise-late { animation-delay: calc(var(--stagger) * 2); }
+  .sim-fade { animation: sim-fade var(--dur-base) var(--ease-out) backwards; }
+  .sim-pop { animation: sim-pop var(--dur-base) var(--ease-in-out); }
+
+  /* Nós da faixa: o símbolo aparece (depois de a ligação encher) e um halo suave expande e desaparece. */
+  .sim-glyph { display: inline-block; animation: sim-glyph var(--dur-fast) var(--ease-out) backwards; }
+  .sim-glyph-late { animation-delay: var(--dur-fast); }
+  .sim-halo {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: var(--color-moss);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sim-halo-glow { animation: sim-halo calc(var(--dur-base) * 1.5) var(--ease-out) var(--dur-fast); }
+  .sim-halo-wave { animation: sim-halo calc(var(--dur-base) * 1.5) var(--ease-out) calc(var(--i, 0) * var(--stagger) * 1.5); }
+  .sim-dim { transition: opacity var(--dur-base) ease; }
+
+  /* Ligações: preenchimento com scaleX, da esquerda para a direita. */
+  .sim-fill {
+    position: absolute;
+    inset: 0;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .sim-fill[data-on="true"] { transform: scaleX(1); }
+  .sim-fill-instant { transition: none; }
+  .sim-falter { animation: sim-falter var(--dur-slow) var(--ease-in-out); }
+
+  /* Alerta de incidente: o fundo é uma camada própria para o tema sair só com opacity. */
+  .sim-alert { position: relative; isolation: isolate; }
+  .sim-alert::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--color-rust) 10%, transparent);
+    transition: opacity var(--dur-slow) ease;
+  }
+  .sim-alert[data-resolved="true"]::before { opacity: 0; }
+  .sim-drop { animation: sim-drop var(--dur-base) var(--ease-out) backwards; }
+  .sim-ring {
+    position: absolute;
+    inset: 0 0 0 -2px;
+    border: 2px solid var(--color-rust);
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    animation: sim-ring calc(var(--dur-slow) * 1.5) var(--ease-in-out) var(--dur-base) 2;
+  }
+  .sim-ring-again { animation: sim-ring var(--dur-slow) var(--ease-in-out); }
+  .sim-alert[data-resolved="true"] .sim-ring { animation: none; }
+
+  /* Ponto "ao vivo" do tempo em incidente: alguns ciclos e para; volta a pulsar, mais depressa,
+     a cada tentativa sem efeito. */
+  .sim-live { animation: sim-live var(--pulse) var(--ease-in-out) var(--pulse-count); }
+  .sim-live[data-urgent="true"] { animation-duration: var(--pulse-urgent); }
+
+  /* Vinheta do modo incidente (camada fixa, só opacity). */
+  .sim-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 55%, color-mix(in oklab, var(--color-rust) 14%, transparent) 100%);
+    opacity: 0;
+    transition: opacity var(--dur-slow) ease;
+  }
+  .sim-vignette[data-on="true"] { opacity: 0.7; }
+  .sim-vignette[data-on="true"][data-level="1"] { opacity: 1; }
+  /* Em ecrãs estreitos a elipse aproxima-se do conteúdo: começa mais longe e é mais leve. */
+  @media (width < 40rem) {
+    .sim-vignette {
+      background: radial-gradient(ellipse at center, transparent 65%, color-mix(in oklab, var(--color-rust) 10%, transparent) 100%);
+    }
+  }
+
+  /* Relatório: métricas em cascata e carimbo do nível, quando o cartão entra no ecrã. */
+  [data-motion="armed"] :is(.sim-metric, .sim-stamp) { opacity: 0; }
+  [data-motion="play"] .sim-metric {
+    animation: sim-in-y var(--dur-base) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * var(--stagger) * 2);
+  }
+  [data-motion="play"] .sim-stamp {
+    animation: sim-stamp var(--dur-base) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * var(--stagger) * 2 + var(--dur-slow));
+  }
+
+  /* Movimento reduzido: sem deslocações, escalas, tremores, pulsos nem cascatas; só fades curtos.
+     As métricas aparecem logo com os valores finais (DoraCard em modo "static"). */
+  @media (prefers-reduced-motion: reduce) {
+    .sim-card-in, .sim-rise, .sim-drop, .sim-fade, .sim-glyph {
+      animation-name: sim-fade;
+      animation-duration: var(--dur-fast);
+      animation-timing-function: ease-out;
+      animation-fill-mode: backwards;
+      animation-delay: 0ms;
+    }
+    .sim-opt, .sim-pop, .sim-halo-glow, .sim-halo-wave, .sim-falter, .sim-ring, .sim-ring-again, .sim-live,
+    [data-motion="play"] .sim-metric, [data-motion="play"] .sim-stamp { animation: none; }
+    /* Ligações: em vez de encherem (scaleX), aparecem com um fade. */
+    .sim-fill { transform: scaleX(1); opacity: 0; transition: opacity var(--dur-fast) ease-out; }
+    .sim-fill[data-on="true"] { opacity: 1; }
+    .sim-dim, .sim-alert::before, .sim-vignette { transition-duration: var(--dur-fast); }
+  }
 }
