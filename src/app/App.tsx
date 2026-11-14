@@ -2,6 +2,7 @@ import Loop from "./components/Loop";
 import Section from "./components/Section";
 import PlatformStack from "./components/PlatformStack";
 import { comparison, dora, glossary, practices } from "./content";
+import SiteHeader from "./components/SiteHeader";
 
 const nav = [
   { href: "#ciclo", label: "Ciclo" },
@@ -14,18 +15,7 @@ const nav = [
 export default function App() {
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <a href="#top" className="font-mono text-sm font-medium">
-            dev<span className="text-rust">∞</span>ops<span className="text-ink-soft">/platform</span>
-          </a>
-          <nav className="hidden gap-6 font-mono text-xs md:flex">
-            {nav.map((n) => (
-              <a key={n.href} href={n.href} className="text-ink-soft transition hover:text-rust">{n.label}</a>
-            ))}
-          </nav>
-        </div>
-      </header>
+      <SiteHeader current="home" sections={nav} />
 
       <main id="top" className="mx-auto max-w-6xl px-6">
         <section className="grid gap-12 pt-20 pb-24 md:grid-cols-12 md:pt-32">
@@ -49,9 +39,34 @@ export default function App() {
             </a>
           </div>
         </section>
+        {/* Por onde começar: atalhos para as outras páginas do site */}
+        <p className="pb-6 font-mono text-xs uppercase tracking-widest text-ink-soft">Por onde começar</p>
+        <section className="grid gap-6 pb-24 md:grid-cols-3">
+          {[
+            { href: "/devops.html", index: "Tema", title: "DevOps", text: "Cultura, práticas e o ciclo de entrega contínua.", cta: "Ler o tema" },
+            { href: "/platform.html", index: "Tema", title: "Platform Engineering e DORA", text: "Plataformas internas e como medir a entrega de software.", cta: "Ler o tema" },
+            { href: "/quiz.html", index: "Interativo", title: "Simulação", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
+          ].map((t) => (
+            <a
+              key={t.href}
+              href={t.href}
+              className="group flex flex-col rounded-lg border border-line p-8 transition hover:border-rust hover:bg-paper-2"
+            >
+              <p className="font-mono text-xs text-rust">{t.index}</p>
+              <h2 className="mt-4 text-2xl font-semibold tracking-tight">{t.title}</h2>
+              <p className="mt-2 text-ink-soft">{t.text}</p>
+              <span className="mt-auto inline-flex items-center gap-2 pt-6 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition group-hover:gap-3">
+                {t.cta} <span aria-hidden>→</span>
+              </span>
+            </a>
+          ))}
+        </section>
 
         <Section id="ciclo" index="01 — Ciclo" title="Oito etapas, sem fim." lead="O símbolo do infinito resume a ideia: desenvolvimento e operações alimentam-se mutuamente. Clica numa etapa.">
           <Loop />
+          <a href="/devops.html" className="mt-10 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3">
+            Saber mais sobre DevOps <span aria-hidden>→</span>
+          </a>
         </Section>
 
         <Section id="praticas" index="02 — Práticas" title="O que DevOps pede no dia a dia.">
@@ -88,10 +103,31 @@ export default function App() {
           lead="Quando cada equipa gere a sua própria infraestrutura, a carga cognitiva dispara. Uma equipa de plataforma constrói uma camada interna em self-service — e trata os programadores como clientes."
         >
           <PlatformStack />
+          <a href="/platform.html" className="mt-10 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3">
+            Saber mais sobre Platform Engineering e DORA <span aria-hidden>→</span>
+          </a>
         </Section>
 
         <Section id="comparar" index="04 — Comparar" title="Concorrentes? Não. Complementares.">
-          <div className="overflow-x-auto">
+          {/* Telemóvel: um cartão por linha da tabela, para não ser preciso deslizar para o lado */}
+          <dl className="space-y-4 md:hidden">
+            {comparison.map((r) => (
+              <div key={r.aspect} className="rounded-lg border border-line p-5">
+                <dt className="font-mono text-xs uppercase tracking-widest text-ink-soft">{r.aspect}</dt>
+                <dd className="mt-4">
+                  <p className="font-mono text-xs text-ink-soft">DevOps</p>
+                  <p className="mt-1">{r.devops}</p>
+                </dd>
+                <dd className="mt-4 border-t border-line pt-4">
+                  <p className="font-mono text-xs text-rust">Platform Engineering</p>
+                  <p className="mt-1">{r.platform}</p>
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          {/* Ecrãs médios e grandes: a tabela */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[36rem] text-left">
               <thead>
                 <tr className="font-mono text-xs uppercase tracking-widest text-ink-soft">

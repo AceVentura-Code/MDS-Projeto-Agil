@@ -1,0 +1,21 @@
+name: Deploy netlify site
+on: 
+  push: 
+    branches: [main]
+
+jobs: 
+  build: 
+    runs-on: ubuntu-latest
+    steps: 
+      - uses: actions/checkout@v3 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: Run tests
+        working-directory: ./src
+        run: |
+           npm install
+           npm run typecheck
+      - name: Use build hook
+        run: curl -X POST -d {} ${{ secrets.BUILD_HOOK_NETLIFY }}
+    
