@@ -19,12 +19,15 @@ export default function App() {
           <a href="#top" className="font-mono text-sm font-medium">
             dev<span className="text-rust">∞</span>ops<span className="text-ink-soft">/platform</span>
           </a>
-          <nav className="flex gap-6 font-mono text-xs">
+            <nav className="flex items-center gap-6 font-mono text-xs">
             {nav.map((n) => (
               <a key={n.href} href={n.href} className="hidden text-ink-soft transition hover:text-rust md:inline">{n.label}</a>
             ))}
-            {/* O quiz é outra página; aparece também no telemóvel, onde as secções não cabem. */}
-            <a href="/quiz.html" className="text-ink-soft transition hover:text-rust">
+            {/* Separador: à esquerda as secções desta página, à direita as outras páginas do site */}
+            <span aria-hidden className="hidden h-4 w-px bg-line md:block" />
+            <a href="/devops.html" className="text-ink transition hover:text-rust">DevOps</a>
+            <a href="/platform.html" className="text-ink transition hover:text-rust">Plataforma &amp; DORA</a>
+            <a href="/quiz.html" className="text-ink transition hover:text-rust">
               Quiz <span aria-hidden>→</span>
             </a>
           </nav>
@@ -52,6 +55,27 @@ export default function App() {
               Explorar o ciclo <span aria-hidden>↓</span>
             </a>
           </div>
+        </section>
+                        {/* Por onde começar: atalhos para as outras páginas do site */}
+        <section className="grid gap-6 pb-24 md:grid-cols-3">
+          {[
+            { href: "/devops.html", index: "01", title: "DevOps", text: "Cultura, práticas e o ciclo de entrega contínua.", cta: "Ler o tema" },
+            { href: "/platform.html", index: "02", title: "Platform Engineering e DORA", text: "Plataformas internas e como medir a entrega de software.", cta: "Ler o tema" },
+            { href: "/quiz.html", index: "03", title: "Simulação", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
+          ].map((t) => (
+            <a
+              key={t.href}
+              href={t.href}
+              className="group flex flex-col rounded-lg border border-line p-8 transition hover:border-rust hover:bg-paper-2"
+            >
+              <p className="font-mono text-xs text-rust">{t.index}</p>
+              <h2 className="mt-4 text-2xl font-semibold tracking-tight">{t.title}</h2>
+              <p className="mt-2 text-ink-soft">{t.text}</p>
+              <span className="mt-auto inline-flex items-center gap-2 pt-6 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition group-hover:gap-3">
+                {t.cta} <span aria-hidden>→</span>
+              </span>
+            </a>
+          ))}
         </section>
 
         <Section id="ciclo" index="01 — Ciclo" title="Oito etapas, sem fim." lead="O símbolo do infinito resume a ideia: desenvolvimento e operações alimentam-se mutuamente. Clica numa etapa.">
