@@ -13,5 +13,7 @@ jobs:
           node-version: '26'
       - name: Run tests
         working-directory: ./src
-        run: npm run typecheck
+        run: |
+          npm install
+          npm run typecheck
       
