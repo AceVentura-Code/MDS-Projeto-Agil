@@ -27,14 +27,14 @@ export default function SiteHeader({ current, sections = [] }: Props) {
         </a>
 
         {/* Menu em ecrãs médios e grandes */}
-        <nav aria-label="Principal" className="hidden items-center gap-6 font-mono text-xs md:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-6 font-mono text-sm whitespace-nowrap md:flex">
           {sections.map((s) => (
-            <a key={s.href} href={s.href} className="hidden text-ink-soft transition hover:text-rust lg:inline">
+            <a key={s.href} href={s.href} className="hidden text-ink-soft transition hover:text-rust xl:inline">
               {s.label}
             </a>
           ))}
           {/* Separador: à esquerda as secções desta página, à direita as páginas do site */}
-          {sections.length > 0 && <span aria-hidden className="hidden h-4 w-px bg-line lg:block" />}
+          {sections.length > 0 && <span aria-hidden className="hidden h-4 w-px bg-line xl:block" />}
           {pages.map((p) => (
             <a key={p.slug} href={p.href} aria-current={p.slug === current ? "page" : undefined} className={pageClass(p.slug)}>
               {p.label}
