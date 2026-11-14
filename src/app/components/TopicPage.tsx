@@ -6,6 +6,12 @@ const pages = [
   { href: "/platform.html", slug: "platform", label: "Plataforma & DORA" },
 ];
 
+// Ordem da visita: no fim de cada tema aparece o link para o passo seguinte.
+const nextPage: Record<string, { href: string; label: string }> = {
+  devops: { href: "/platform.html", label: "Platform Engineering e DORA" },
+  platform: { href: "/quiz.html", label: "Simulação: põe tudo em prática" },
+};
+
 // Molde de todas as páginas de tema. Recebe o conteúdo de um ficheiro da pasta content/.
 export default function TopicPage({ topic }: { topic: Topic }) {
   return (
@@ -79,6 +85,20 @@ export default function TopicPage({ topic }: { topic: Topic }) {
             ))}
           </ul>
         </section>
+
+        {/* Próximo passo da visita (só aparece se houver um) */}
+        {nextPage[topic.slug] && (
+          <a
+            href={nextPage[topic.slug].href}
+            className="group mb-16 flex items-center justify-between rounded-lg border border-line p-8 transition hover:border-rust hover:bg-paper-2"
+          >
+            <span>
+              <span className="block font-mono text-xs uppercase tracking-widest text-ink-soft">Próximo</span>
+              <span className="mt-2 block text-2xl font-semibold tracking-tight">{nextPage[topic.slug].label}</span>
+            </span>
+            <span aria-hidden className="text-3xl text-rust transition group-hover:translate-x-1">→</span>
+          </a>
+        )}
       </main>
 
       <footer className="border-t border-line">

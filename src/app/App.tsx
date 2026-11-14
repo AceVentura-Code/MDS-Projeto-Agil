@@ -19,7 +19,7 @@ export default function App() {
           <a href="#top" className="font-mono text-sm font-medium">
             dev<span className="text-rust">∞</span>ops<span className="text-ink-soft">/platform</span>
           </a>
-            <nav className="flex items-center gap-6 font-mono text-xs">
+          <nav className="flex items-center gap-6 font-mono text-xs">
             {nav.map((n) => (
               <a key={n.href} href={n.href} className="hidden text-ink-soft transition hover:text-rust md:inline">{n.label}</a>
             ))}
@@ -56,12 +56,13 @@ export default function App() {
             </a>
           </div>
         </section>
-                        {/* Por onde começar: atalhos para as outras páginas do site */}
+        {/* Por onde começar: atalhos para as outras páginas do site */}
+        <p className="pb-6 font-mono text-xs uppercase tracking-widest text-ink-soft">Por onde começar</p>
         <section className="grid gap-6 pb-24 md:grid-cols-3">
           {[
-            { href: "/devops.html", index: "01", title: "DevOps", text: "Cultura, práticas e o ciclo de entrega contínua.", cta: "Ler o tema" },
-            { href: "/platform.html", index: "02", title: "Platform Engineering e DORA", text: "Plataformas internas e como medir a entrega de software.", cta: "Ler o tema" },
-            { href: "/quiz.html", index: "03", title: "Simulação", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
+            { href: "/devops.html", index: "Tema", title: "DevOps", text: "Cultura, práticas e o ciclo de entrega contínua.", cta: "Ler o tema" },
+            { href: "/platform.html", index: "Tema", title: "Platform Engineering e DORA", text: "Plataformas internas e como medir a entrega de software.", cta: "Ler o tema" },
+            { href: "/quiz.html", index: "Interativo", title: "Simulação", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
           ].map((t) => (
             <a
               key={t.href}
