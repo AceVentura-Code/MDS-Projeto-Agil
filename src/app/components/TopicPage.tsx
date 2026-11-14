@@ -1,10 +1,5 @@
 import type { Topic } from "../content/types";
-
-// Páginas do site, iguais no menu de todas as páginas de tema.
-const pages = [
-  { href: "/devops.html", slug: "devops", label: "DevOps" },
-  { href: "/platform.html", slug: "platform", label: "Plataforma & DORA" },
-];
+import SiteHeader from "./SiteHeader";
 
 // Ordem da visita: no fim de cada tema aparece o link para o passo seguinte.
 const nextPage: Record<string, { href: string; label: string }> = {
@@ -16,29 +11,7 @@ const nextPage: Record<string, { href: string; label: string }> = {
 export default function TopicPage({ topic }: { topic: Topic }) {
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <a href="/" className="font-mono text-sm font-medium">
-            dev<span className="text-rust">∞</span>ops<span className="text-ink-soft">/platform</span>
-          </a>
-          <nav className="flex items-center gap-6 font-mono text-xs">
-            <a href="/" className="text-ink-soft transition hover:text-rust">Início</a>
-            {pages.map((p) => (
-              <a
-                key={p.slug}
-                href={p.href}
-                aria-current={p.slug === topic.slug ? "page" : undefined}
-                className={p.slug === topic.slug ? "text-rust" : "text-ink transition hover:text-rust"}
-              >
-                {p.label}
-              </a>
-            ))}
-            <a href="/quiz.html" className="text-ink transition hover:text-rust">
-              Quiz <span aria-hidden>→</span>
-            </a>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader current={topic.slug} />
 
       <main className="mx-auto max-w-6xl px-6">
         {/* Topo: número, título e introdução */}
