@@ -12,6 +12,7 @@ jobs:
         with:
           node-version: '26'
       - run: cd src/
-      - run: echo/
+      - run: pwd
+      - run: ls -l
       - run: npm run typecheck
       
