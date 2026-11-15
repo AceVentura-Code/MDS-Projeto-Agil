@@ -4,7 +4,7 @@ import type { Topic } from "./types";
 export const devops: Topic = {
   slug: "devops",
   index: "01",
-  title: "[Título da página DevOps]",
+  title: "DevOps",
   intro: "[Frase de introdução]",
   blocks: [
     { heading: "[Subtítulo 1]", body: "[Texto]" },
