@@ -1,12 +1,10 @@
-import SiteHeader from "../components/SiteHeader";
 import BlockRenderer from "../components/BlockRenderer";
 import type {Lesson} from "./platform";
 
+// O cabeçalho (menu) e o rodapé são comuns a todas as páginas: estão no Site.tsx.
 export default function PlatformPage({ lesson }: { lesson: Lesson }) {
     return (
         <>
-            <SiteHeader current={lesson.slug} />
-
             <main className="mx-auto max-w-6xl px-6">
                 <section className="grid gap-6 pt-20 pb-16 md:grid-cols-[10rem_1fr] md:pt-28">
                     <p className="font-mono text-xs text-rust">{lesson.index} — Tema</p>
@@ -55,13 +53,6 @@ export default function PlatformPage({ lesson }: { lesson: Lesson }) {
                     </a>
                 )}
             </main>
-
-            <footer className="border-t border-line">
-                <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-6 py-8 font-mono text-xs text-ink-soft">
-                    <span>Projeto Ágil · MDS · ISEC</span>
-                    <span>React · TypeScript · Tailwind · Vite</span>
-                </div>
-            </footer>
         </>
     );
 }

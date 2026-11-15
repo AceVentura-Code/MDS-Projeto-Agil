@@ -3,37 +3,10 @@ import LoopGeneric from "../components/LoopGeneric";
 import {devopsCicles, practices, benefits} from "./devops"
 import ExemploIterativo from "./devopsPipeLine";
 
-const pages = [
-    { href: "/devops.html", slug: "devops", label: "DevOpsPage" },
-    { href: "/platform.html", slug: "platform", label: "Plataforma & DORA" },
-];
-
+// O cabeçalho (menu) e o rodapé são comuns a todas as páginas: estão no Site.tsx.
 export default function DevOpsPage(){
     return(
         <>
-            <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
-                <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-                    <a href="/" className="font-mono text-sm font-medium">
-                        dev<span className="text-rust">∞</span>ops<span className="text-ink-soft">/platform</span>
-                    </a>
-                    <nav className="flex items-center gap-6 font-mono text-xs">
-                        <a href="/" className="text-ink-soft transition hover:text-rust">Início</a>
-                        {pages.map((p) => (
-                            <a
-                                key={p.slug}
-                                href={p.href}
-                                aria-current={p.slug === "devops" ? "page" : undefined}
-                                className={p.slug === "devops" ? "text-rust" : "text-ink transition hover:text-rust"}
-                            >
-                                {p.label}
-                            </a>
-                        ))}
-                        <a href="/quiz.html" className="text-ink transition hover:text-rust">
-                            Quiz <span aria-hidden>→</span>
-                        </a>
-                    </nav>
-                </div>
-            </header>
         <main className="mx-auto max-w-6xl px-6 flex flex-col">
             <section className="grid gap-6 pt-20 pb-16 md:grid-cols-[10rem_1fr] md:pt-28">
                 <p className="font-mono text-xs text-rust">01 — Tema</p>

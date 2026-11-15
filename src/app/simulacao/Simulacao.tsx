@@ -62,8 +62,9 @@ type Props = {
   standalone?: boolean;
 };
 
-// As métricas DORA e as práticas estão na página principal.
-const praticasHref = "/#praticas";
+// As métricas DORA estão na página /platform e as práticas na página /devops.
+const doraHref = "/platform#dora";
+const praticasHref = "/devops#praticas";
 
 export default function Simulacao({ index = "Simulação", standalone = false }: Props) {
   const Heading = standalone ? "h1" : "h2";
@@ -311,7 +312,7 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
             <button type="button" onClick={() => swap([exitFade(startRef.current)], start)} className={primary}>
               Iniciar deploy →
             </button>
-            <a href={praticasHref} className={textLink}>
+            <a href={doraHref} className={textLink}>
               Rever as métricas DORA{" "}
               <span aria-hidden className={linkArrow}>
                 →

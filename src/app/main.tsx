@@ -1,10 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
+import Site from "./Site";
 import "./index.css";
 
+// Ponto de entrada único: todas as páginas (ver routes.tsx) são mostradas pelo Site, sem recarregar.
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Site />
   </StrictMode>,
 );

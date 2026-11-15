@@ -34,8 +34,8 @@ Ar de guia técnico: fundo de papel, texto escuro e **uma só cor de destaque**,
 
 | Componente | Ficheiro | Uso |
 |---|---|---|
-| Cabeçalho e menu | `components/SiteHeader.tsx` | **Obrigatório.** `<SiteHeader current="devops" />` no topo; não copiar o `<header>` à mão. |
-| Rodapé | copiar de `App.tsx` | **Obrigatório** no fim de cada página. |
+| Cabeçalho e menu | `components/SiteHeader.tsx` | Já aparece em todas as páginas (`Site.tsx`). **Não** o pôr dentro das páginas. |
+| Rodapé | `components/SiteFooter.tsx` | Já aparece em todas as páginas (`Site.tsx`). **Não** o pôr dentro das páginas. |
 | Secção | `components/Section.tsx` | Etiqueta à esquerda, título e conteúdo. |
 | Blocos de conteúdo | `components/BlockRenderer.tsx` | Páginas de tema: texto, comparação, separadores, fontes, … (ver `platform/platform.tsx`). |
 | Linha do tempo | `components/Timeline.tsx` | Página inicial, secção "História". |
@@ -50,11 +50,12 @@ Ar de guia técnico: fundo de papel, texto escuro e **uma só cor de destaque**,
 
 ## 7. Como criar uma página nova
 
-1. Criar `src/<nome>.html` (copiar `devops.html` e mudar o título, a descrição e o caminho do script).
-2. Criar `src/app/<nome>/main.tsx`.
-3. Juntar a página ao `input` do `src/vite.config.ts`.
-4. Juntar a página à lista `pages` do `SiteHeader.tsx`.
-5. Usar o `SiteHeader` no topo e o rodapé no fim. Numa página de tema, seguir a `PlatformPage` (blocos, fontes e cartão "Próximo").
+O site tem uma só entrada (`src/index.html`) e as páginas trocam sem recarregar (`src/app/router.tsx`).
+
+1. Criar o componente da página, por exemplo `src/app/<nome>/<Nome>Page.tsx`. Devolve só o `<main className="mx-auto max-w-6xl px-6">…</main>`: o cabeçalho e o rodapé já são postos pelo `Site.tsx`.
+2. Juntar uma entrada à lista `pages` de `src/app/routes.tsx` (endereço, texto do menu, título do separador, descrição e `render`). O menu atualiza-se sozinho.
+3. Os links entre páginas são `<a href="/nome">` normais (sem `.html`); o router trata deles. Para ir a uma secção: `<a href="/devops#praticas">`.
+4. Numa página de tema, seguir a `PlatformPage` (blocos, fontes e cartão "Próximo").
 
 ## 8. Mockups
 

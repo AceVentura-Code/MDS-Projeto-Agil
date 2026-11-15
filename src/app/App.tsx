@@ -1,23 +1,23 @@
 import Section from "./components/Section";
 import { comparison, glossary } from "./content";
-import SiteHeader from "./components/SiteHeader";
 import Timeline from "./components/Timeline";
 
-const nav = [
+// Secções desta página, mostradas no menu (ver routes.tsx).
+export const homeSections = [
   { href: "#devops", label: "Resumo" },
   { href: "#historia", label: "História" },
   { href: "#comparar", label: "Comparar" },
   { href: "#glossario", label: "Glossário" },
 ];
 
-// Resumo de DevOps na página inicial. A explicação completa está em devops.html.
+// Resumo de DevOps na página inicial. A explicação completa está na página /devops.
 const devopsIdeas = [
   { n: "01", title: "Colaboração", body: "Dev e Ops partilham objetivos e a responsabilidade pelo que vai para produção." },
   { n: "02", title: "Automação", body: "Testes, builds e publicação acontecem sozinhos a cada alteração." },
   { n: "03", title: "Entregas pequenas", body: "Mudanças pequenas e frequentes são mais fáceis de testar e de desfazer." },
 ];
 
-// As cinco métricas DORA, iguais às da página platform.html.
+// As cinco métricas DORA, iguais às da página /platform.
 const doraMetrics = [
   { name: "Frequência de deploy", body: "Quantas vezes se publica em produção" },
   { name: "Lead time", body: "Tempo entre o commit e a produção" },
@@ -30,10 +30,9 @@ const linkClass =
   "mt-10 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3";
 
 export default function App() {
+  // O cabeçalho e o rodapé são comuns a todas as páginas: estão no Site.tsx.
   return (
     <>
-      <SiteHeader current="home" sections={nav} />
-
       <main id="top" className="mx-auto max-w-6xl px-6">
         <section className="grid gap-12 pt-20 pb-24 md:grid-cols-12 md:pt-32">
           <div className="md:col-span-8">
@@ -61,9 +60,9 @@ export default function App() {
         <p className="pb-6 font-mono text-xs uppercase tracking-widest text-ink-soft">Por onde começar</p>
         <section className="grid gap-6 pb-24 md:grid-cols-3">
           {[
-            { href: "/devops.html", index: "Tema", title: "DevOps", text: "Cultura, práticas e o ciclo de entrega contínua.", cta: "Ler o tema" },
-            { href: "/platform.html", index: "Tema", title: "Platform Engineering e DORA", text: "Plataformas internas e como medir a entrega de software.", cta: "Ler o tema" },
-            { href: "/quiz.html", index: "Interativo", title: "Simulação", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
+            { href: "/devops", index: "Tema", title: "DevOps", text: "Cultura, práticas e o ciclo de entrega contínua.", cta: "Ler o tema" },
+            { href: "/platform", index: "Tema", title: "Platform Engineering e DORA", text: "Plataformas internas e como medir a entrega de software.", cta: "Ler o tema" },
+            { href: "/quiz", index: "Interativo", title: "Simulação", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
           ].map((t) => (
             <a
               key={t.href}
@@ -96,7 +95,7 @@ export default function App() {
               </li>
             ))}
           </ul>
-          <a href="/devops.html" className={linkClass}>
+          <a href="/devops" className={linkClass}>
             Ver o ciclo interativo e as práticas <span aria-hidden>→</span>
           </a>
         </Section>
@@ -116,7 +115,7 @@ export default function App() {
               </li>
             ))}
           </ul>
-          <a href="/platform.html" className={linkClass}>
+          <a href="/platform" className={linkClass}>
             Ver a plataforma interna e a calculadora DORA <span aria-hidden>→</span>
           </a>
         </Section>
@@ -182,13 +181,6 @@ export default function App() {
           </dl>
         </Section>
       </main>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-6 py-8 font-mono text-xs text-ink-soft">
-          <span>Projeto Ágil · MDS · ISEC</span>
-          <span>React · TypeScript · Tailwind · Vite</span>
-        </div>
-      </footer>
     </>
   );
 }
