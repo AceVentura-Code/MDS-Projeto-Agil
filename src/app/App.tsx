@@ -1,16 +1,33 @@
-import Loop from "./components/Loop";
 import Section from "./components/Section";
-import PlatformStack from "./components/PlatformStack";
-import { comparison, dora, glossary, practices } from "./content";
+import { comparison, glossary } from "./content";
 import SiteHeader from "./components/SiteHeader";
+import Timeline from "./components/Timeline";
 
 const nav = [
-  { href: "#ciclo", label: "Ciclo" },
-  { href: "#praticas", label: "Práticas" },
-  { href: "#plataforma", label: "Plataforma" },
+  { href: "#devops", label: "Resumo" },
+  { href: "#historia", label: "História" },
   { href: "#comparar", label: "Comparar" },
   { href: "#glossario", label: "Glossário" },
 ];
+
+// Resumo de DevOps na página inicial. A explicação completa está em devops.html.
+const devopsIdeas = [
+  { n: "01", title: "Colaboração", body: "Dev e Ops partilham objetivos e a responsabilidade pelo que vai para produção." },
+  { n: "02", title: "Automação", body: "Testes, builds e publicação acontecem sozinhos a cada alteração." },
+  { n: "03", title: "Entregas pequenas", body: "Mudanças pequenas e frequentes são mais fáceis de testar e de desfazer." },
+];
+
+// As cinco métricas DORA, iguais às da página platform.html.
+const doraMetrics = [
+  { name: "Frequência de deploy", body: "Quantas vezes se publica em produção" },
+  { name: "Lead time", body: "Tempo entre o commit e a produção" },
+  { name: "Taxa de falha", body: "Parte dos deploys que causa problemas" },
+  { name: "Tempo de recuperação", body: "Quanto demora a resolver uma falha" },
+  { name: "Retrabalho", body: "Deploys feitos só para corrigir problemas" },
+];
+
+const linkClass =
+  "mt-10 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3";
 
 export default function App() {
   return (
@@ -33,9 +50,10 @@ export default function App() {
             <p className="leading-relaxed text-ink-soft">
               <strong className="font-semibold text-ink">DevOps</strong> aproxima quem escreve código de quem o mantém a correr.{" "}
               <strong className="font-semibold text-ink">Platform Engineering</strong> dá a essas pessoas as ferramentas para o fazerem sem reinventar tudo.
+              E as <strong className="font-semibold text-ink">métricas DORA</strong> mostram se está a resultar.
             </p>
-            <a href="#ciclo" className="mt-6 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3">
-              Explorar o ciclo <span aria-hidden>↓</span>
+            <a href="#devops" className="mt-6 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3">
+              Ler o resumo <span aria-hidden>↓</span>
             </a>
           </div>
         </section>
@@ -62,50 +80,54 @@ export default function App() {
           ))}
         </section>
 
-        <Section id="ciclo" index="01 — Ciclo" title="Oito etapas, sem fim." lead="O símbolo do infinito resume a ideia: desenvolvimento e operações alimentam-se mutuamente. Clica numa etapa.">
-          <Loop />
-          <a href="/devops.html" className="mt-10 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3">
-            Saber mais sobre DevOps <span aria-hidden>→</span>
+        {/* Resumo de cada tema; a explicação completa está na página de cada um */}
+        <Section
+          id="devops"
+          index="01 — DevOps"
+          title="Quem faz e quem mantém, na mesma equipa."
+          lead="DevOps junta o desenvolvimento (Dev), que cria o software, e as operações (Ops), que o mantêm a funcionar. Em vez de passarem o trabalho de uma equipa para a outra, colaboram do início ao fim."
+        >
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {devopsIdeas.map((d) => (
+              <li key={d.n} className="rounded-lg border border-line p-6">
+                <p className="font-mono text-xs text-rust">{d.n}</p>
+                <h3 className="mt-3 text-xl font-semibold">{d.title}</h3>
+                <p className="mt-2 text-ink-soft">{d.body}</p>
+              </li>
+            ))}
+          </ul>
+          <a href="/devops.html" className={linkClass}>
+            Ver o ciclo interativo e as práticas <span aria-hidden>→</span>
           </a>
-        </Section>
-
-        <Section id="praticas" index="02 — Práticas" title="O que DevOps pede no dia a dia.">
-          <div className="grid gap-16 lg:grid-cols-[1.3fr_1fr]">
-            <ol className="divide-y divide-line">
-              {practices.map((p) => (
-                <li key={p.n} className="group grid grid-cols-[3rem_1fr] gap-4 py-6">
-                  <span className="font-mono text-sm text-ink-soft transition group-hover:text-rust">{p.n}</span>
-                  <div>
-                    <h3 className="text-xl font-semibold">{p.title}</h3>
-                    <p className="mt-1 text-ink-soft">{p.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <aside className="self-start rounded-lg bg-ink p-8 text-paper">
-              <p className="font-mono text-xs uppercase tracking-widest text-paper/60">Métricas DORA · nível elite</p>
-              <dl className="mt-6 space-y-5">
-                {dora.map((d) => (
-                  <div key={d.metric} className="border-b border-paper/15 pb-4 last:border-0 last:pb-0">
-                    <dt className="text-sm text-paper/70">{d.metric}</dt>
-                    <dd className="mt-1 text-2xl font-semibold">{d.elite}</dd>
-                  </div>
-                ))}
-              </dl>
-            </aside>
-          </div>
         </Section>
 
         <Section
           id="plataforma"
-          index="03 — Plataforma"
-          title="Platform Engineering: a plataforma como produto."
-          lead="Quando cada equipa gere a sua própria infraestrutura, a carga cognitiva dispara. Uma equipa de plataforma constrói uma camada interna em self-service — e trata os programadores como clientes."
+          index="02 — Platform & DORA"
+          title="Uma plataforma para entregar. Cinco números para medir."
+          lead="Uma equipa de plataforma constrói ferramentas internas em self-service: os programadores criam, testam e publicam sem esperar por ninguém. As métricas DORA mostram se a entrega está a melhorar."
         >
-          <PlatformStack />
-          <a href="/platform.html" className="mt-10 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3">
-            Saber mais sobre Platform Engineering e DORA <span aria-hidden>→</span>
+          <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">As cinco métricas DORA</p>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {doraMetrics.map((m) => (
+              <li key={m.name} className="rounded-lg bg-paper-2 p-5">
+                <h3 className="font-semibold">{m.name}</h3>
+                <p className="mt-2 text-sm text-ink-soft">{m.body}</p>
+              </li>
+            ))}
+          </ul>
+          <a href="/platform.html" className={linkClass}>
+            Ver a plataforma interna e a calculadora DORA <span aria-hidden>→</span>
           </a>
+        </Section>
+
+        <Section
+          id="historia"
+          index="03 — História"
+          title="Como chegámos aqui."
+          lead="Do primeiro DevOpsDays às equipas de plataforma: cada passo tentou resolver o que o anterior deixou por resolver. Clica num ano."
+        >
+          <Timeline />
         </Section>
 
         <Section id="comparar" index="04 — Comparar" title="Concorrentes? Não. Complementares.">
