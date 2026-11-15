@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import App, { homeSections } from "./App";
+import App from "./App";
 import DevOpsPage from "./devops/DevOpsPage";
 import PlatformPage from "./platform/PlatformPage";
 import { platform } from "./platform/platform";
@@ -35,7 +35,6 @@ export const pages: Page[] = [
     menuLabel: "Início",
     title: "DevOps & Platform Engineering",
     description: "Uma introdução direta a DevOps e Platform Engineering: o ciclo, as práticas e o papel das plataformas internas.",
-    sections: homeSections,
     render: () => <App />,
   },
   {

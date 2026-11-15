@@ -2,14 +2,6 @@ import Section from "./components/Section";
 import { comparison, glossary } from "./content";
 import Timeline from "./components/Timeline";
 
-// Secções desta página, mostradas no menu (ver routes.tsx).
-export const homeSections = [
-  { href: "#devops", label: "Resumo" },
-  { href: "#historia", label: "História" },
-  { href: "#comparar", label: "Comparar" },
-  { href: "#glossario", label: "Glossário" },
-];
-
 // Resumo de DevOps na página inicial. A explicação completa está na página /devops.
 const devopsIdeas = [
   { n: "01", title: "Colaboração", body: "Dev e Ops partilham objetivos e a responsabilidade pelo que vai para produção." },
