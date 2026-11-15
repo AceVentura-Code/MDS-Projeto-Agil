@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { formatShort, type StageStatus } from "./metrics";
-import { stages } from "./stages";
+import { stages } from "./cenarios";
 
 type Props = {
   statuses: StageStatus[];
