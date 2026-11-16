@@ -1,26 +1,23 @@
 import { useState } from "react";
+import { pages as sitePages } from "../routes";
 
-// Páginas do site: aparecem no menu de todas as páginas.
-const pages = [
-  { href: "/", slug: "home", label: "Início" },
-  { href: "/devops.html", slug: "devops", label: "DevOps" },
-  { href: "/platform.html", slug: "platform", label: "Plataforma & DORA" },
-  { href: "/quiz.html", slug: "quiz", label: "Quiz →" },
-];
+// Páginas do site: aparecem no menu de todas as páginas. A lista está em routes.tsx.
+const pages = sitePages.map((p) => ({ href: p.path, slug: p.slug, label: p.menuLabel }));
 
 type Props = {
   current: string; // slug da página atual, que fica a ferrugem
   sections?: { href: string; label: string }[]; // secções da própria página (só na página inicial)
 };
 
-// Cabeçalho comum a todas as páginas. No telemóvel o menu fica dentro do botão ☰.
+// Cabeçalho comum a todas as páginas (mostrado pelo Site.tsx). No telemóvel o menu fica dentro do botão ☰.
 export default function SiteHeader({ current, sections = [] }: Props) {
   const [open, setOpen] = useState(false);
 
   const pageClass = (slug: string) => (slug === current ? "text-rust" : "text-ink transition hover:text-rust");
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
+    // view-transition-name: o cabeçalho fica parado enquanto a página troca (ver index.css)
+    <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur [view-transition-name:site-header]">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <a href="/" className="font-mono text-sm font-medium">
           dev<span className="text-rust">∞</span>ops<span className="text-ink-soft">/platform</span>

@@ -1,3 +1,11 @@
 [build]
   command = "npm run build"
   publish = "dist"
+
+# Todas as páginas (/devops, /platform, /quiz, e os endereços antigos /devops.html, …)
+# são servidas pelo index.html; o router escolhe a página certa no browser.
+# Os ficheiros que existem (JS, CSS, imagens) continuam a ser servidos normalmente.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

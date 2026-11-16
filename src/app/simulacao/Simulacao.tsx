@@ -4,7 +4,8 @@ import Options from "./Options";
 import PipelineTrack from "./PipelineTrack";
 import { average, formatClock, formatLong, formatShort, levelFor, type Incident, type StageStatus } from "./metrics";
 import { exitFade, exitLeft, exitUp, shake, useMotion, type Step } from "./motion";
-import { stages } from "./stages";
+import { pickScenarios, stages } from "./cenarios";
+import { calcularPontuacao, formatarPontos, pontuacaoMaxima, REGRAS, type PontosFase, type RegistoFase } from "./pontuacao";
 
 type Phase = "start" | "question" | "incident" | "report";
 
@@ -43,6 +44,161 @@ const deploysText = (n: number) => {
 };
 const percentText = (n: number) => `${Math.round(n)} %`;
 
+/** "1000 base · +280 rapidez · +100 sequência" ou "−250 falha · −150 (1 tentativa errada) · −40 tempo". */
+function detalhePontos(p: PontosFase, tentativasErradas = 0) {
+  const partes: string[] = [];
+  if (p.base) partes.push(`${formatarPontos(p.base)} base`);
+  if (p.rapidez) partes.push(`+${formatarPontos(p.rapidez)} rapidez`);
+  if (p.sequencia) partes.push(`+${formatarPontos(p.sequencia)} sequência`);
+  if (p.falha) partes.push(`${formatarPontos(p.falha)} falha`);
+  if (p.tentativas)
+    partes.push(`${formatarPontos(p.tentativas)} (${tentativasErradas} ${tentativasErradas === 1 ? "tentativa errada" : "tentativas erradas"})`);
+  if (p.tempo) partes.push(`${formatarPontos(p.tempo)} tempo em incidente`);
+  if (p.falha && p.total > p.falha + p.tentativas + p.tempo) partes.push(`máx. ${formatarPontos(-REGRAS.perdaMaximaFase)}`);
+  return partes.join(" · ");
+}
+
+const segundos = (ms: number) => `${ms / 1000} s`;
+
+/** As regras da pontuação no relatório final (fechadas, para abrir se se quiser). */
+function ComoPontuar() {
+  return (
+    <details className="group mt-6 max-w-2xl">
+      <summary className="cursor-pointer font-mono text-sm text-ink underline decoration-line decoration-2 underline-offset-4 hover:decoration-rust">
+        Como são calculados os pontos
+      </summary>
+      <RegrasPontuacao className="mt-4" />
+    </details>
+  );
+}
+
+/** As regras da pontuação, escritas a partir dos próprios valores de REGRAS (não ficam desatualizadas). */
+function RegrasPontuacao({ className = "" }: { className?: string }) {
+  const r = REGRAS;
+  return (
+    <div className={className}>
+      <ul className="space-y-2 text-sm leading-relaxed text-ink-soft">
+        <li>
+          <span className="text-ink">Fase certa à primeira:</span> {formatarPontos(r.base)} pontos, mais até {r.rapidezMax} de rapidez (completo
+          até {segundos(r.rapidoAte)}, desce até 0 no fim do tempo).
+        </li>
+        <li>
+          <span className="text-ink">Sequência:</span> fases certas seguidas valem +{r.sequenciaPorFase} na 2.ª, +{r.sequenciaPorFase * 2} na 3.ª, e
+          assim por diante. Uma fase falhada recomeça a contagem.
+        </li>
+        <li>
+          <span className="text-ink">Fase falhada (resposta errada ou tempo esgotado):</span> tira sempre pontos: −{r.falha}, mais −{r.porTentativaErrada} por cada tentativa errada na
+          recuperação, mais até −{r.tempoPerdaMax} pelo tempo com o incidente aberto (nada até {segundos(r.tempoSemPerda)}, o máximo aos{" "}
+          {segundos(r.tempoPerdaAte)}). Uma fase nunca tira mais de {formatarPontos(r.perdaMaximaFase)}.
+        </li>
+        <li>
+          <span className="text-ink">Total:</span> no máximo {formatarPontos(pontuacaoMaxima(stages.length))} pontos (todas as fases certas à
+          primeira e rápidas) e nunca abaixo de 0.
+        </li>
+      </ul>
+      <p className="mt-3 font-mono text-xs text-ink-soft">Regras de pontuação v{r.versao}</p>
+    </div>
+  );
+}
+
+/**
+ * Botão de informação (ⓘ) do ecrã inicial: abre uma janela com as regras do jogo e da pontuação.
+ * Usa o <dialog> nativo: prende o foco lá dentro, fecha com Esc e devolve o foco ao botão.
+ */
+function ComoFunciona() {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const fechar = () => dialogRef.current?.close();
+  const segundosLimite = REGRAS.tempoLimite / 1000;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialogRef.current?.showModal()}
+        aria-haspopup="dialog"
+        className="inline-flex items-center gap-2 rounded-md px-1 py-2 font-mono text-sm text-ink transition-colors hover:text-rust focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rust"
+      >
+        <span aria-hidden className="flex size-5 items-center justify-center rounded-full border border-current font-mono text-xs leading-none font-medium">
+          i
+        </span>
+        Como funciona
+      </button>
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="como-funciona-titulo"
+        // Clicar fora da janela (no fundo escuro) também fecha.
+        onClick={(e) => e.target === dialogRef.current && fechar()}
+        className="m-auto max-h-[85vh] w-[min(40rem,calc(100%-2rem))] overflow-y-auto rounded-lg border border-line bg-paper p-0 text-ink backdrop:bg-ink/40"
+      >
+        <div className="p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <h2 id="como-funciona-titulo" className="text-2xl font-semibold tracking-tight">
+              Como funciona
+            </h2>
+            <button
+              type="button"
+              onClick={fechar}
+              aria-label="Fechar"
+              className="-mt-1 -mr-2 rounded-md p-2 font-mono text-lg leading-none text-ink-soft transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-rust"
+            >
+              ✕
+            </button>
+          </div>
+
+          <ol className="mt-6 space-y-3 leading-relaxed text-ink-soft">
+            <li>
+              <span className="font-mono text-xs text-rust">01</span>{" "}
+              O teu commit passa por {stages.length} fases: {stages.map((s) => s.label).join(", ")}. Cada fase é uma pergunta.
+            </li>
+            <li>
+              <span className="font-mono text-xs text-rust">02</span> Tens {segundosLimite} segundos para responder a cada pergunta.
+            </li>
+            <li>
+              <span className="font-mono text-xs text-rust">03</span> Se acertares, a fase passa a verde e o pipeline avança.
+            </li>
+            <li>
+              <span className="font-mono text-xs text-rust">04</span> Se errares, ou se o tempo acabar, abre-se um incidente. Para continuar tens de
+              acertar numa pergunta de recuperação (também com {segundosLimite} segundos por tentativa).
+            </li>
+            <li>
+              <span className="font-mono text-xs text-rust">05</span> Durante o jogo não vês pontos. No fim recebes a tua pontuação e as métricas DORA
+              da execução.
+            </li>
+          </ol>
+
+          <h3 className="mt-8 font-mono text-xs tracking-widest text-ink-soft uppercase">Pontuação</h3>
+          <RegrasPontuacao className="mt-3" />
+
+          <button type="button" onClick={fechar} className="mt-8 rounded-md bg-ink px-5 py-3 font-mono text-sm text-paper transition-colors hover:bg-rust focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rust">
+            Percebi
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+/** Contagem decrescente do tempo para responder, com uma barra que encolhe (scaleX). */
+function Contagem({ inicio, now }: { inicio: number; now: number }) {
+  const restante = Math.max(0, REGRAS.tempoLimite - (now - inicio));
+  const urgente = restante <= 10_000;
+  return (
+    <div className="font-mono">
+      <p className="text-xs tracking-widest text-ink-soft uppercase">Tempo para responder</p>
+      <span role="timer" aria-label="Tempo para responder" className={`mt-1 block text-2xl tabular-nums ${urgente ? "text-rust" : "text-ink"}`}>
+        {formatClock(restante)}
+      </span>
+      <span aria-hidden className="mt-2 block h-1 w-28 overflow-hidden rounded-full bg-line">
+        <span
+          className={`block h-full origin-left transition-transform duration-1000 ease-linear motion-reduce:transition-none ${urgente ? "bg-rust" : "bg-ink"}`}
+          style={{ transform: `scaleX(${restante / REGRAS.tempoLimite})` }}
+        />
+      </span>
+    </div>
+  );
+}
+
 /** Relógio que só avança (de segundo a segundo) enquanto `active` for verdadeiro. */
 function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -62,8 +218,9 @@ type Props = {
   standalone?: boolean;
 };
 
-// As métricas DORA e as práticas estão na página principal.
-const praticasHref = "/#praticas";
+// As métricas DORA estão na página /platform e as práticas na página /devops.
+const doraHref = "/platform#dora";
+const praticasHref = "/devops#praticas";
 
 export default function Simulacao({ index = "Simulação", standalone = false }: Props) {
   const Heading = standalone ? "h1" : "h2";
@@ -76,10 +233,20 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
   const [passed, setPassed] = useState(false);
   // Opções já tentadas, sem sucesso, na pergunta de recuperação.
   const [tried, setTried] = useState<number[]>([]);
+  // Tentativas erradas na recuperação, contando os tempos esgotados (é isto que conta para a pontuação).
+  const [errosRec, setErrosRec] = useState(0);
+  // Início da tentativa de recuperação atual: o tempo limite conta por tentativa.
+  const [recInicio, setRecInicio] = useState(0);
+  // Último erro na recuperação: uma opção errada ou o tempo que acabou.
+  const [ultimoErro, setUltimoErro] = useState<"opcao" | "tempo" | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [run, setRun] = useState<Run | null>(null);
   const [nextCommit] = useState(randomCommit);
   const [deploys, setDeploys] = useState(0);
+  // Um cenário por fase, sorteado a cada deploy (ver cenarios/index.ts).
+  const [picks, setPicks] = useState(() => pickScenarios());
+  // O que aconteceu em cada fase deste deploy; a pontuação calcula-se só a partir daqui (pontuacao.ts).
+  const [registo, setRegisto] = useState<RegistoFase[]>([]);
   // Um anúncio por evento; o id muda sempre, para repetir a mesma frase também ser lida.
   const [announcement, setAnnouncement] = useState({ id: 0, text: "" });
   // Só visual: a opção errada fica marcada enquanto o cartão treme, antes de o incidente aparecer.
@@ -125,9 +292,14 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
   }, [tried.length]);
 
   const stage = stages[current];
+  // Cenário (pergunta, incidente e recuperação) sorteado para esta fase neste deploy.
+  const scenario = stage.scenarios[picks[current]];
   const isLast = current === stages.length - 1;
   const incident = phase === "incident" ? incidents[incidents.length - 1] : undefined;
   const incidentOpen = !!incident && incident.closedAt === undefined;
+  // A pontuação só se mostra no relatório final (durante o jogo não aparecem pontos).
+  const pontuacao = calcularPontuacao(registo, stages.length);
+  const errosRecuperacao = (i: number) => registo[i]?.recuperacao?.tentativasErradas ?? 0;
 
   const announce = (text: string) => setAnnouncement((a) => ({ id: a.id + 1, text }));
 
@@ -165,13 +337,18 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
     busy.current = false;
     interacted.current = true;
     setRun({ commit: run ? randomCommit() : nextCommit, number: 400 + Math.floor(Math.random() * 600), startedAt: t, stageStartedAt: t });
+    // O primeiro deploy usa o sorteio inicial; cada "Novo deploy" sorteia outros cenários.
+    if (run) setPicks((prev) => pickScenarios(prev));
     setStatuses(stages.map((_, i) => (i === 0 ? "running" : "pending")));
     setDurations([]);
     setIncidents([]);
+    setRegisto([]);
     setCurrent(0);
     setSelected(null);
     setPassed(false);
     setTried([]);
+    setErrosRec(0);
+    setUltimoErro(null);
     setWrongPick(null);
     setPhase("question");
     announce("Deploy iniciado.");
@@ -179,8 +356,25 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
 
   function confirmStage() {
     if (busy.current || selected === null || !run) return;
+    responderFase(selected);
+  }
+
+  /** Responde à pergunta da fase. `escolha` null = o tempo acabou sem resposta (conta como errada). */
+  function responderFase(escolha: number | null) {
+    if (!run) return;
     const t = Date.now();
-    if (selected === stage.question.answer) {
+    const esgotado = escolha === null;
+    const certa = !esgotado && escolha === scenario.question.answer;
+    const novoRegisto = setAt(registo, current, {
+      fase: stage.id,
+      cenario: picks[current],
+      certaAPrimeira: certa,
+      tempoResposta: t - run.stageStartedAt,
+      ...(esgotado ? { tempoEsgotado: true } : {}),
+    });
+    setRegisto(novoRegisto);
+    // Durante o jogo não se mostram pontos: a pontuação só aparece no relatório final.
+    if (certa) {
       setStatuses((s) => setAt(s, current, "passed"));
       setDurations((d) => setAt(d, current, t - run.stageStartedAt));
       setPassed(true);
@@ -191,13 +385,22 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
     setStatuses((s) => s.map((v, i) => (i === current ? "failed" : i > current ? "blocked" : v)));
     setIncidents((list) => [
       ...list,
-      { id: `INC-${String(427 + list.length).padStart(4, "0")}`, stage: current, answer: stage.question.options[selected], openedAt: t },
+      {
+        id: `INC-${String(427 + list.length).padStart(4, "0")}`,
+        stage: current,
+        answer: esgotado ? "" : scenario.question.options[escolha],
+        ...(esgotado ? { timedOut: true } : {}),
+        openedAt: t,
+      },
     ]);
     setSelected(null);
     setTried([]);
-    announce(`Resposta errada. ${stage.label} falhou e foi aberto um incidente.`);
+    setErrosRec(0);
+    setUltimoErro(null);
+    setRecInicio(t);
+    announce(`${esgotado ? "O tempo acabou." : "Resposta errada."} ${stage.label} falhou e foi aberto um incidente.`);
     // O incidente já está aberto (openedAt = agora); o ecrã de incidente aparece depois do tremor.
-    setWrongPick(selected);
+    setWrongPick(escolha);
     swap(
       [shake(cardRef.current)],
       () => {
@@ -211,7 +414,13 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
   function confirmRecovery() {
     if (busy.current || selected === null || !run) return;
     const t = Date.now();
-    if (selected === stage.recovery.answer) {
+    if (selected === scenario.recovery.answer) {
+      const aberto = incidents[incidents.length - 1];
+      const novoRegisto = setAt(registo, current, {
+        ...registo[current],
+        recuperacao: { tentativasErradas: errosRec, tempoIncidente: t - aberto.openedAt },
+      });
+      setRegisto(novoRegisto);
       setIncidents((list) => setAt(list, list.length - 1, { ...list[list.length - 1], closedAt: t }));
       setStatuses((s) => s.map((v, i) => (i === current ? "recovered" : v === "blocked" ? "pending" : v)));
       setDurations((d) => setAt(d, current, t - run.stageStartedAt));
@@ -220,9 +429,41 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
       return;
     }
     setTried((list) => [...list, selected]);
+    setErrosRec((n) => n + 1);
+    setRecInicio(t);
+    setUltimoErro("opcao");
     setSelected(null);
     announce("Essa ação não resolve o incidente. Tenta outra.");
   }
+
+  /** O tempo da tentativa de recuperação acabou: conta como tentativa errada e começa outra. */
+  function esgotarRecuperacao() {
+    setErrosRec((n) => n + 1);
+    setRecInicio(Date.now());
+    setUltimoErro("tempo");
+    setSelected(null);
+    announce(`O tempo acabou: conta como tentativa errada. Tens mais ${REGRAS.tempoLimite / 1000} segundos.`);
+  }
+
+  // Tempo limite por pergunta: quando acaba, a pergunta da fase conta como errada e a de recuperação
+  // como uma tentativa errada. Volta a armar a cada render, para usar sempre o estado atual.
+  useEffect(() => {
+    if (!run || passed) return;
+    let falta: number | null = null;
+    let acao: (() => void) | null = null;
+    if (phase === "question" && wrongPick === null) {
+      falta = REGRAS.tempoLimite - (Date.now() - run.stageStartedAt);
+      acao = () => {
+        if (!busy.current) responderFase(null);
+      };
+    } else if (phase === "incident" && incidentOpen) {
+      falta = REGRAS.tempoLimite - (Date.now() - recInicio);
+      acao = esgotarRecuperacao;
+    }
+    if (falta === null || !acao) return;
+    const id = setTimeout(acao, Math.max(0, falta));
+    return () => clearTimeout(id);
+  });
 
   function advance(t = Date.now()) {
     if (!run) return;
@@ -230,6 +471,8 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
     setSelected(null);
     setPassed(false);
     setTried([]);
+    setErrosRec(0);
+    setUltimoErro(null);
     if (isLast) {
       setRun({ ...run, finishedAt: t });
       setDeploys((n) => n + 1);
@@ -252,37 +495,35 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
   let title = "Leva um commit até produção.";
   let aside: ReactNode = null;
 
+  // Durante o jogo não se mostram pontos (só no relatório final); o cabeçalho mostra só os tempos.
   if (phase === "question" && run) {
     eyebrow = `Deploy em curso · ${progress}`;
     title = `Fase ${current + 1}: ${stage.label}`;
-    aside = (
-      <div className="font-mono">
-        <p className="text-xs tracking-widest text-ink-soft uppercase">Desde o commit</p>
-        <span role="timer" aria-label="Tempo desde o commit" className="mt-1 block text-2xl text-ink tabular-nums">
-          {formatClock(now - run.startedAt)}
-        </span>
-      </div>
-    );
+    // Contagem só enquanto se pode responder (depois de acertar, o tempo já não conta).
+    aside = !passed && <Contagem inicio={run.stageStartedAt} now={now} />;
   } else if (phase === "incident" && incident) {
     eyebrow = `Deploy interrompido · ${progress}`;
     title = `Incidente em ${stage.label}.`;
     // MTTR: o mesmo intervalo de sempre (openedAt → closedAt), agora em destaque.
     aside = (
-      <div className="font-mono">
-        <p className="text-xs tracking-widest text-ink-soft uppercase">{incidentOpen ? "Em incidente · MTTR" : "Resolvido · MTTR"}</p>
-        <span role="timer" aria-label={incidentOpen ? "Tempo em incidente" : "Tempo de recuperação"} className="mt-1 block text-2xl text-ink tabular-nums">
-          {incidentOpen ? (
-            // key: cada tentativa sem efeito recomeça os ciclos do pulso (mais rápidos).
-            <span key={tried.length} aria-hidden className="sim-live mr-2 align-middle text-sm text-rust" data-urgent={tried.length > 0}>
-              ●
-            </span>
-          ) : (
-            <span aria-hidden className="mr-2 align-middle text-base text-moss">
-              ✓
-            </span>
-          )}
-          {formatClock((incident.closedAt ?? now) - incident.openedAt)}
-        </span>
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+        {incidentOpen && <Contagem inicio={recInicio} now={now} />}
+        <div className="font-mono">
+          <p className="text-xs tracking-widest text-ink-soft uppercase">{incidentOpen ? "Em incidente · MTTR" : "Resolvido · MTTR"}</p>
+          <span role="timer" aria-label={incidentOpen ? "Tempo em incidente" : "Tempo de recuperação"} className="mt-1 block text-2xl text-ink tabular-nums">
+            {incidentOpen ? (
+              // key: cada tentativa sem efeito recomeça os ciclos do pulso (mais rápidos).
+              <span key={errosRec} aria-hidden className="sim-live mr-2 align-middle text-sm text-rust" data-urgent={errosRec > 0}>
+                ●
+              </span>
+            ) : (
+              <span aria-hidden className="mr-2 align-middle text-base text-moss">
+                ✓
+              </span>
+            )}
+            {formatClock((incident.closedAt ?? now) - incident.openedAt)}
+          </span>
+        </div>
       </div>
     );
   } else if (phase === "report") {
@@ -311,7 +552,8 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
             <button type="button" onClick={() => swap([exitFade(startRef.current)], start)} className={primary}>
               Iniciar deploy →
             </button>
-            <a href={praticasHref} className={textLink}>
+            <ComoFunciona />
+            <a href={doraHref} className={textLink}>
               Rever as métricas DORA{" "}
               <span aria-hidden className={linkArrow}>
                 →
@@ -319,7 +561,7 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
             </a>
           </div>
           <div className="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-2 border-t border-line/60 pt-8 font-mono text-xs text-ink-soft">
-            {[`commit ${nextCommit} → main`, `${stages.length} fases · ~3 min`, "métricas DORA no fim"].map((t) => (
+            {[`commit ${nextCommit} → main`, `${stages.length} fases · ${REGRAS.tempoLimite / 1000} s por pergunta`, "pontuação e métricas DORA no fim"].map((t) => (
               <span key={t} className="flex items-center gap-2">
                 <span className="size-1.5 rounded-full bg-line" aria-hidden />
                 {t}
@@ -331,8 +573,8 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
         <div className="mt-10 grid gap-6 border-y border-line py-6 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
           {[
             { glyph: "✓", color: "text-moss", label: "Certa", text: "A fase passa a verde e o pipeline avança." },
-            { glyph: "✗", color: "text-rust", label: "Errada", text: "Abre um incidente, é feito rollback e respondes a uma pergunta de recuperação." },
-            { glyph: "●", color: "text-ink", label: "No fim", text: "Recebes as métricas DORA da tua execução." },
+            { glyph: "✗", color: "text-rust", label: "Errada ou sem tempo", text: "Abre-se um incidente e tens de acertar numa pergunta de recuperação para continuar." },
+            { glyph: "●", color: "text-ink", label: "No fim", text: "Recebes a tua pontuação e as métricas DORA da execução." },
           ].map((r) => (
             <div key={r.label} className="md:px-6 md:first:pl-0 md:last:pr-0">
               <p className="font-mono text-xs tracking-widest text-ink uppercase">
@@ -351,15 +593,15 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
         {runMeta}
         <div key={`q-${current}`} ref={cardRef} className="sim-card-in mt-12 max-w-3xl border-l-2 border-rust pl-6">
           <p className={eyebrowCls}>Pergunta · {stage.label}</p>
-          <h3 className="mt-2 text-2xl font-semibold md:text-3xl">{stage.question.prompt}</h3>
-          <Options question={stage.question} selected={selected} onSelect={select} revealed={passed} wrong={wrongPick} />
+          <h3 className="mt-2 text-2xl font-semibold md:text-3xl">{scenario.question.prompt}</h3>
+          <Options question={scenario.question} selected={selected} onSelect={select} revealed={passed} wrong={wrongPick} />
           {passed ? (
             <div className="sim-rise mt-6">
               <p className="font-semibold">
                 <span className="text-moss">✓</span> Certo. {stage.label} passou.
               </p>
               <p ref={feedbackRef} tabIndex={-1} className="mt-2 leading-relaxed text-ink-soft outline-none">
-                {stage.question.explanation}
+                {scenario.question.explanation}
               </p>
               <button type="button" onClick={() => swap([exitLeft(cardRef.current)], advance)} className={`${primary} mt-6`}>
                 {isLast ? "Ver o relatório →" : `Avançar para ${stages[current + 1].label} →`}
@@ -370,7 +612,7 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
               <button type="button" onClick={confirmStage} disabled={selected === null} className={primary}>
                 Confirmar resposta
               </button>
-              <span className="font-mono text-xs text-ink-soft">Errar abre um incidente</span>
+              <span className="font-mono text-xs text-ink-soft">Errar ou deixar acabar o tempo abre um incidente</span>
             </div>
           )}
         </div>
@@ -389,25 +631,25 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
             className={`sim-alert sim-drop rounded-r-lg border-l-2 p-6 ${incidentOpen ? "border-rust" : "border-moss"}`}
           >
             {/* Contorno: dois pulsos suaves ao abrir; um pulso mais curto a cada tentativa sem efeito. */}
-            <span key={tried.length} aria-hidden className={`sim-ring ${tried.length ? "sim-ring-again" : ""}`} />
+            <span key={errosRec} aria-hidden className={`sim-ring ${errosRec ? "sim-ring-again" : ""}`} />
             <div className="flex flex-wrap justify-between gap-2 font-mono text-xs tracking-widest text-ink uppercase">
               <span>
                 {incidentOpen ? <span className="text-rust">●</span> : <span className="text-moss">✓</span>} {incident.id} · severidade alta
               </span>
               <span className="text-ink-soft">
                 {incidentOpen ? `aberto há ${formatLong(now - incident.openedAt)}` : "resolvido"}
-                {incidentOpen && tried.length > 0 && ` · ${tried.length} ${tried.length === 1 ? "tentativa" : "tentativas"} sem efeito`}
+                {incidentOpen && errosRec > 0 && ` · ${errosRec} ${errosRec === 1 ? "tentativa" : "tentativas"} sem efeito`}
               </span>
             </div>
-            <h3 className="mt-3 text-2xl font-semibold">{stage.incident.title}</h3>
+            <h3 className="mt-3 text-2xl font-semibold">{scenario.incident.title}</h3>
             <p className="mt-2 leading-relaxed text-ink-soft">
-              A tua resposta: «{incident.answer}». {stage.incident.detail}
+              {incident.timedOut ? "Não respondeste a tempo." : `A tua resposta: «${incident.answer}».`} {scenario.incident.detail}
             </p>
             <p className="mt-2 leading-relaxed text-ink-soft">
-              O certo seria: <span className="text-ink">{stage.question.options[stage.question.answer]}</span>.
+              O certo seria: <span className="text-ink">{scenario.question.options[scenario.question.answer]}</span>.
             </p>
             <p className="mt-4 font-mono text-xs text-ink-soft">
-              <span className="text-moss">↺</span> {stage.incident.rollback} · <span className="text-moss">✓</span> concluído
+              <span className="text-moss">↺</span> {stage.rollback} · <span className="text-moss">✓</span> concluído
             </p>
           </div>
 
@@ -415,15 +657,15 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
             <p className={eyebrowCls}>
               <span className="font-medium text-ink">Hotfix necessário</span> · pergunta de recuperação
             </p>
-            <h3 className="mt-2 text-2xl font-semibold md:text-3xl">{stage.recovery.prompt}</h3>
-            <Options question={stage.recovery} selected={selected} onSelect={select} revealed={passed} tried={tried} />
+            <h3 className="mt-2 text-2xl font-semibold md:text-3xl">{scenario.recovery.prompt}</h3>
+            <Options question={scenario.recovery} selected={selected} onSelect={select} revealed={passed} tried={tried} />
             {passed ? (
               <div className="sim-rise mt-6">
                 <p className="font-semibold">
                   <span className="text-moss">✓</span> Incidente resolvido. {stage.label} recuperada.
                 </p>
                 <p ref={feedbackRef} tabIndex={-1} className="mt-2 leading-relaxed text-ink-soft outline-none">
-                  {stage.recovery.explanation}
+                  {scenario.recovery.explanation}
                 </p>
                 <button
                   type="button"
@@ -435,9 +677,12 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
               </div>
             ) : (
               <>
-                {tried.length > 0 && (
-                  <p key={tried.length} className="sim-rise mt-4 text-sm text-ink-soft">
-                    <span className="text-rust">✗</span> Essa ação não resolve o incidente. Tenta outra.
+                {ultimoErro && (
+                  <p key={errosRec} className="sim-rise mt-4 text-sm text-ink-soft">
+                    <span className="text-rust">✗</span>{" "}
+                    {ultimoErro === "tempo"
+                      ? `O tempo acabou: conta como tentativa errada. Tens mais ${REGRAS.tempoLimite / 1000} s.`
+                      : "Essa ação não resolve o incidente. Tenta outra."}
                   </p>
                 )}
                 <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -488,10 +733,36 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
       <>
         <PipelineTrack statuses={statuses} durations={durations} wave />
         <div key={`report-${deploys}`} ref={reportRef}>
-          <div className="mt-14 grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
+          {/* Pontuação total e de onde veio (a soma das categorias dá o total). */}
+          <div className="mt-14 flex flex-wrap items-end justify-between gap-x-12 gap-y-8 border-b border-line pb-10">
+            <div>
+              <p className={eyebrowCls}>Pontuação</p>
+              <p className="mt-2 text-6xl leading-none font-bold tracking-tight tabular-nums md:text-7xl">{formatarPontos(pontuacao.total)}</p>
+              <p className="mt-3 font-mono text-xs text-ink-soft">de {formatarPontos(pontuacao.maximo)} possíveis · nunca abaixo de 0</p>
+            </div>
+            <dl className="grid grid-cols-[auto_auto] gap-x-8 gap-y-1 font-mono text-sm">
+              {[
+                { label: "Base (certas à primeira)", value: pontuacao.fases.reduce((s, f) => s + f.base, 0) },
+                { label: "Rapidez", value: pontuacao.fases.reduce((s, f) => s + f.rapidez, 0) },
+                { label: "Sequência", value: pontuacao.fases.reduce((s, f) => s + f.sequencia, 0) },
+                // Perdas das fases falhadas (já com o limite por fase aplicado).
+                { label: "Fases falhadas", value: pontuacao.fases.reduce((s, f) => s + Math.min(0, f.total), 0) },
+              ].map((c) => (
+                <div key={c.label} className="contents">
+                  <dt className="text-ink-soft">{c.label}</dt>
+                  <dd className="text-right text-ink tabular-nums">
+                    {c.value < 0 ? `−${formatarPontos(-c.value)}` : formatarPontos(c.value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="mt-10 grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
             <ol className="divide-y divide-line border-y border-line">
               {stages.map((s, i) => {
                 const inc = incidents.find((x) => x.stage === i);
+                const pf = pontuacao.fases[i];
                 return (
                   <li key={s.id} className="grid grid-cols-[3rem_1fr_auto] items-baseline gap-4 py-4">
                     <span className="font-mono text-sm text-ink-soft">{two(i + 1)}</span>
@@ -500,6 +771,11 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
                       {inc && (
                         <p className="mt-1 font-mono text-xs text-ink-soft">
                           <span className="text-rust">●</span> 1 incidente · {inc.id}
+                        </p>
+                      )}
+                      {pf && (
+                        <p className="mt-1 font-mono text-xs text-ink-soft">
+                          <span className="text-ink">{formatarPontos(pf.total)} pontos</span> · {detalhePontos(pf, errosRecuperacao(i))}
                         </p>
                       )}
                     </div>
@@ -524,6 +800,7 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
           <p className="mt-6 max-w-xl font-mono text-xs leading-relaxed text-ink-soft">
             Valores desta simulação: os tempos são os que demoraste a responder. No DORA real medem-se ao longo de meses.
           </p>
+          <ComoPontuar />
           <div className="mt-10 flex flex-wrap items-center gap-6">
             <button type="button" onClick={() => swap([exitFade(reportRef.current)], start)} className={primary}>
               Novo deploy ↻
@@ -576,7 +853,7 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
         </div>
       </div>
       {/* Vinheta subtil enquanto o incidente está aberto (mais marcada depois de uma tentativa sem efeito). */}
-      <div aria-hidden className="sim-vignette" data-on={incidentOpen} data-level={tried.length > 0 ? 1 : 0} />
+      <div aria-hidden className="sim-vignette" data-on={incidentOpen} data-level={errosRec > 0 ? 1 : 0} />
     </section>
   );
 }
