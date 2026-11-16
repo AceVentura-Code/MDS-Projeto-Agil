@@ -1,115 +1,62 @@
 # Guia de design
 
-Regras visuais do site, para todas as páginas ficarem iguais. Story: **SCRUM-19**.
-Os valores vivem em `src/app/index.css` (bloco `@theme`); este guia explica **quando** usar cada um.
+Regras visuais para todas as páginas ficarem iguais (SCRUM-19). As cores e letras estão em `src/app/index.css`.
 
 ## 1. Ideia geral
 
-- Ar de **guia técnico**: fundo de papel, texto escuro, uma só cor de destaque.
-- O **ferrugem** é a única cor que chama a atenção: só para o que importa (números, página atual, links de ação).
-- A letra **mono** liga o visual ao tema (código, terminal, pipelines).
-- Pouca decoração: o conteúdo e as partes interativas são o centro.
+Ar de guia técnico: fundo de papel, texto escuro e **uma só cor de destaque**, o laranja (`rust`). A letra mono liga o visual ao tema (código, terminal).
 
 ## 2. Cores
 
-| Token (Tailwind) | Valor | Para quê | Contraste no `paper` |
+| Token | Valor | Para quê | Contraste |
 |---|---|---|---|
-| `paper` | `#f4f1ea` | Fundo das páginas | — |
-| `paper-2` | `#ebe6db` | Fundo de cartões ao passar o rato, caixas suaves | — |
-| `ink` | `#1c1b19` | Texto principal, títulos, links de páginas, caixas escuras | 15,3 : 1 ✅ |
-| `ink-soft` | `#57534b` | Texto secundário, etiquetas, links de secções | 6,8 : 1 ✅ |
-| `line` | `#d6d0c2` | Linhas e bordas (nunca texto) | — |
-| `rust` | `#c4572f` | Destaque: números, página atual, sublinhados, setas | **3,9 : 1 ⚠️** |
+| `paper` / `paper-2` | `#f4f1ea` / `#ebe6db` | Fundo / cartões e caixas suaves | — |
+| `ink` | `#1c1b19` | Texto principal e títulos | 15,3 : 1 ✅ |
+| `ink-soft` | `#57534b` | Texto secundário e etiquetas | 6,8 : 1 ✅ |
+| `line` | `#d6d0c2` | Linhas e bordas | — |
+| `rust` | `#c4572f` | Destaque: números, página atual, links de ação | 3,9 : 1 ⚠️ |
 | `moss` | `#5f7a52` | Estados de "sucesso" na simulação | 4,2 : 1 ⚠️ |
 
-**Regras**
-- Texto pequeno precisa de pelo menos **4,5 : 1** (WCAG AA). Títulos grandes precisam de 3 : 1.
-- `rust` atual falha em texto pequeno. **Proposta (à espera do grupo):** escurecer para `#a8441f` → 5,3 : 1 no `paper` e 4,8 : 1 no `paper-2`.
-- `moss` só como fundo ou em elementos grandes, nunca em texto pequeno.
-- Texto claro em caixa escura: `text-paper` sobre `bg-ink` (15,3 : 1).
-- Não acrescentar cores novas sem atualizar esta tabela.
+- `rust` e `moss` só em etiquetas curtas, números e destaques, **nunca em parágrafos** (texto pequeno precisa de 4,5 : 1).
+- Não usar cores fora desta tabela (ex.: `emerald`, `blue` do Tailwind).
 
 ## 3. Letras
 
-| Letra | Onde | Classe |
-|---|---|---|
-| **Bricolage Grotesque** | Títulos e texto corrido | `font-sans` (é a predefinida) |
-| **JetBrains Mono** | Etiquetas, números, menu, botões de texto | `font-mono` |
-
-Carregadas do Google Fonts no `<head>` de cada `.html` (copiar de `index.html` ao criar uma página nova).
-
-**Tamanhos usados**
-
-| Elemento | Classes |
-|---|---|
-| Título principal da página | `text-5xl md:text-6xl font-bold tracking-tight` (página inicial: até `md:text-7xl`) |
-| Título de secção | `text-4xl md:text-5xl font-semibold tracking-tight` |
-| Título de bloco ou cartão | `text-2xl font-semibold` |
-| Texto corrido | tamanho base (16px), `leading-relaxed` |
-| Introdução | `text-lg leading-relaxed text-ink-soft` |
-| Etiqueta (ex.: "01 — Ciclo", "Fontes") | `font-mono text-xs text-rust` |
-| Etiqueta em maiúsculas (ex.: "Por onde começar") | `font-mono text-xs uppercase tracking-widest text-ink-soft` |
-| Menu | `font-mono text-sm` |
+- **Bricolage Grotesque** (`font-sans`): títulos e texto.
+- **JetBrains Mono** (`font-mono`): etiquetas, números e menu.
 
 ## 4. Layout
 
-- **Largura máxima:** `max-w-6xl` (1152px), centrada, com `px-6` nos lados. É de propósito: linhas de texto curtas leem-se melhor.
-- **Grelha das secções:** `md:grid-cols-[10rem_1fr]`, com a etiqueta à esquerda e o conteúdo à direita (`Section.tsx` e `TopicPage.tsx`).
-- **Espaço entre secções:** `py-16` a `py-28`, separadas por `border-t border-line`.
-- **Larguras de ecrã:**
-
-| Ecrã | Largura | Menu |
-|---|---|---|
-| Telemóvel | < 768px | botão ☰ |
-| Tablet / portátil | 768–1279px (`md`) | só as páginas |
-| PC | ≥ 1280px (`xl`) | secções \| páginas |
-
+- Largura máxima `max-w-6xl` com `px-6`, centrada.
 - Testar sempre em **375px**, **800px** e **1280px**: nada pode fazer scroll para os lados.
 
 ## 5. Componentes
 
 | Componente | Ficheiro | Uso |
 |---|---|---|
-| **Cabeçalho e menu** | `components/SiteHeader.tsx` | Em todas as páginas: `<SiteHeader current="devops" />`. Na página inicial também recebe `sections`. Para acrescentar uma página ao menu, juntá-la à lista `pages`. |
-| **Secção** | `components/Section.tsx` | Secções da página inicial: etiqueta, título, introdução e conteúdo. |
-| **Página de tema** | `components/TopicPage.tsx` | Molde das páginas DevOps e Platform & DORA. O texto vem de `content/*.ts`. |
-| **Cartão-link** | `App.tsx` ("Por onde começar") | `rounded-lg border border-line p-8`; ao passar o rato `hover:border-rust hover:bg-paper-2`. |
-| **Bloco numerado** | `TopicPage.tsx` | Número mono `01`, `02`… à esquerda e texto à direita (como as "Práticas"). |
-| **Caixa escura** | `TopicPage.tsx` ("Exemplo real") | `rounded-lg bg-ink p-8 text-paper`, para destacar. |
-| **Link de ação** | "Saber mais →", "Explorar o ciclo ↓" | `font-mono text-sm underline decoration-rust decoration-2 underline-offset-4`; a seta afasta-se ao passar o rato (`hover:gap-3`). |
-| **Próximo** | `TopicPage.tsx` | Cartão no fim de cada tema para o passo seguinte (lista `nextPage`). |
-| **Comparação** | `App.tsx` ("Comparar") | Tabela no PC; cartões no telemóvel. |
+| Cabeçalho e menu | `components/SiteHeader.tsx` | Já aparece em todas as páginas (`Site.tsx`). **Não** o pôr dentro das páginas. |
+| Rodapé | `components/SiteFooter.tsx` | Já aparece em todas as páginas (`Site.tsx`). **Não** o pôr dentro das páginas. |
+| Secção | `components/Section.tsx` | Etiqueta à esquerda, título e conteúdo. |
+| Blocos de conteúdo | `components/BlockRenderer.tsx` | Páginas de tema: texto, comparação, separadores, fontes, … (ver `platform/platform.tsx`). |
+| Linha do tempo | `components/Timeline.tsx` | Página inicial, secção "História". |
+| Link de ação | — | `font-mono text-sm underline decoration-rust decoration-2 underline-offset-4` |
 
-## 6. Movimento
+## 6. Acessibilidade
 
-Os tempos e curvas das animações estão em `src/app/index.css` (`--ease-out`, `--dur-base`, …) e são usados pela simulação.
-Regras: animações curtas (menos de 300ms), nada a piscar mais de 5 segundos.
-
-## 7. Acessibilidade (verificar em cada página)
-
-- [ ] Contraste do texto ≥ 4,5 : 1 (ver tabela das cores)
-- [ ] `lang="pt-PT"` e `<title>` próprio no `.html`
+- [ ] Contraste do texto ≥ 4,5 : 1
 - [ ] Um só `<h1>` por página
-- [ ] Página atual marcada no menu (`aria-current="page"`)
-- [ ] Botões com nome (ex.: ☰ tem `aria-label`)
-- [ ] Zonas de toque no telemóvel com ≥ 44px de altura
-- [ ] Setas e símbolos decorativos com `aria-hidden`
+- [ ] Página atual marcada no menu (o `SiteHeader` já faz)
+- [ ] Sem scroll para os lados no telemóvel
 
-## 8. Como criar uma página nova
+## 7. Como criar uma página nova
 
-1. Criar `src/<nome>.html` (copiar `devops.html` e mudar o título, a descrição e o caminho do script).
-2. Criar `src/app/<nome>/main.tsx`.
-3. Juntar a página ao `input` do `src/vite.config.ts`.
-4. Juntar a página à lista `pages` do `SiteHeader.tsx`.
-5. Usar `<SiteHeader current="<nome>" />` no topo.
+O site tem uma só entrada (`src/index.html`) e as páginas trocam sem recarregar (`src/app/router.tsx`).
 
-Se for uma página de tema, basta criar `content/<nome>.ts` e usar `<TopicPage topic={...} />` no `main.tsx`.
+1. Criar o componente da página, por exemplo `src/app/<nome>/<Nome>Page.tsx`. Devolve só o `<main className="mx-auto max-w-6xl px-6">…</main>`: o cabeçalho e o rodapé já são postos pelo `Site.tsx`.
+2. Juntar uma entrada à lista `pages` de `src/app/routes.tsx` (endereço, texto do menu, título do separador, descrição e `render`). O menu atualiza-se sozinho.
+3. Os links entre páginas são `<a href="/nome">` normais (sem `.html`); o router trata deles. Para ir a uma secção: `<a href="/devops#praticas">`.
+4. Numa página de tema, seguir a `PlatformPage` (blocos, fontes e cartão "Próximo").
 
-## 9. Mockups
+## 8. Mockups
 
-Screenshots das páginas em PC e telemóvel: `docs/design/mockups/`.
-- Página de tema no PC: `mockups/tema-pc.png`
-- Página de tema no telemóvel: `mockups/tema-telemovel.png`
-- Menu do telemóvel aberto: `mockups/menu-telemovel.png`
-- Página inicial: a acrescentar depois da decisão do grupo sobre a reorganização
-
+Em `docs/design/mockups/`: página de tema no PC e no telemóvel e menu do telemóvel aberto (molde inicial do Sprint 1). Página inicial: a acrescentar.

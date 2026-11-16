@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Question } from "./stages";
+import type { Question } from "./cenarios";
 
 type Props = {
   question: Question;

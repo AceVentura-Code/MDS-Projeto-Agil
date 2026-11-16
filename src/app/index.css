@@ -69,6 +69,33 @@
   html { scroll-behavior: auto; }
 }
 
+/* ---------- Troca de página (router.tsx) ----------
+   Com View Transitions: a página antiga sai com um fade rápido e a nova entra a subir um pouco.
+   O cabeçalho tem um view-transition-name próprio (SiteHeader.tsx), por isso fica parado. */
+
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+
+::view-transition-old(root) { animation: page-out var(--dur-exit) var(--ease-out) both; }
+::view-transition-new(root) { animation: page-in var(--dur-base) var(--ease-out) both; }
+/* O cabeçalho não se mexe: só o link da página atual muda de cor. */
+::view-transition-group(site-header),
+::view-transition-new(site-header) { animation: none; }
+::view-transition-old(site-header) { display: none; }
+
+/* Browsers sem View Transitions: a página nova entra com o mesmo efeito. */
+.page-enter { animation: page-in var(--dur-base) var(--ease-out) backwards; }
+
+/* Depois de trocar de página o foco vai para o título (leitores de ecrã); não precisa de contorno. */
+#conteudo h1[tabindex="-1"]:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+  .page-enter { animation: none; }
+}
+
 /* ---------- Simulação (quiz) ----------
    Só transform e opacity. As entradas usam fill "backwards" para não prenderem a opacidade
    final (as classes do Tailwind, como opacity-50, continuam a mandar depois da animação). */

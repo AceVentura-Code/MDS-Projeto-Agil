@@ -3,8 +3,10 @@ export type StageStatus = "pending" | "running" | "passed" | "failed" | "recover
 export type Incident = {
   id: string;
   stage: number;
-  /** A resposta errada que abriu o incidente. */
+  /** A resposta errada que abriu o incidente ("" se o tempo acabou sem resposta). */
   answer: string;
+  /** O incidente abriu porque o tempo para responder acabou. */
+  timedOut?: boolean;
   openedAt: number;
   closedAt?: number;
 };
