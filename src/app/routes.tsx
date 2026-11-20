@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import App from "./App";
+import DecisoesPage from "./decisoes/DecisoesPage";
 import DevOpsPage from "./devops/DevOpsPage";
 import PlatformPage from "./platform/PlatformPage";
 import { platform } from "./platform/platform";
@@ -54,6 +55,15 @@ export const pages: Page[] = [
     title: "Platform Engineering e DORA · DevOps & Platform Engineering",
     description: "Platform Engineering e métricas DORA: plataformas internas e como medir a entrega de software.",
     render: () => <PlatformPage lesson={platform} />,
+  },
+  {
+    path: "/decisoes",
+    slug: "decisoes",
+    menuLabel: "Decisões",
+    title: "Decisões de plataforma: simulação · DevOps & Platform Engineering",
+    description:
+      "Simulação interativa de Platform Engineering: faz de equipa de plataforma, toma decisões sobre autosserviço e boas práticas e vê as vantagens e os compromissos.",
+    render: () => <DecisoesPage />,
   },
   {
     path: "/quiz",
