@@ -50,11 +50,12 @@ export default function App() {
         </section>
         {/* Por onde começar: atalhos para as outras páginas do site */}
         <p className="pb-6 font-mono text-xs uppercase tracking-widest text-ink-soft">Por onde começar</p>
-        <section className="grid gap-6 pb-24 md:grid-cols-3">
+        <section className="grid gap-6 pb-24 md:grid-cols-2">
           {[
             { href: "/devops", index: "Tema", title: "DevOps", text: "Cultura, práticas e o ciclo de entrega contínua.", cta: "Ler o tema" },
             { href: "/platform", index: "Tema", title: "Platform Engineering e DORA", text: "Plataformas internas e como medir a entrega de software.", cta: "Ler o tema" },
-            { href: "/quiz", index: "Interativo", title: "Simulação", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
+            { href: "/decisoes", index: "Interativo", title: "Decisões de plataforma", text: "Faz de equipa de plataforma e decide como apoiar as equipas de desenvolvimento.", cta: "Experimentar" },
+            { href: "/quiz", index: "Interativo", title: "Simulação de pipeline", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
           ].map((t) => (
             <a
               key={t.href}

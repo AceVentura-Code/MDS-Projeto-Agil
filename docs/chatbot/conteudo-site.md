@@ -263,10 +263,10 @@ O quiz é uma simulação: o visitante leva um commit por um pipeline DevOps at�
 Como funciona:
 
 1. O commit passa por seis fases: Commit, Build, Test, Staging, Produção e Monitorização. Cada fase é uma pergunta.
-2. Há 45 segundos para responder a cada pergunta.
+2. Há 45 segundos para responder a cada pergunta de fase.
 3. Se a resposta estiver certa, a fase passa a verde e o pipeline avança.
-4. Se estiver errada, ou se o tempo acabar, abre-se um incidente. Para continuar é preciso acertar numa pergunta de recuperação (também com 45 segundos por tentativa).
-5. Durante o jogo não se veem pontos. No fim aparece a pontuação e as métricas DORA da execução. Acertar dá pontos (mais se for rápido e em sequência); falhar tira sempre pontos.
+4. Se estiver errada, ou se o tempo acabar, abre-se um incidente. Para continuar é preciso acertar numa pergunta de recuperação, que não tem limite de tempo.
+5. Durante o jogo não se veem pontos. No fim aparece a pontuação e as métricas DORA da execução. Uma fase certa à primeira dá 1000 pontos, mais até 500 por rapidez e um bónus por fases certas seguidas. Uma fase falhada só vale a recuperação: 300 pontos se acertar à primeira, 200 com uma tentativa errada, 100 com duas e 0 se só acertar na última opção. O máximo são 10 500 pontos.
 
 ---
 
