@@ -4,6 +4,7 @@ import DevOpsPage from "./devops/DevOpsPage";
 import PlatformPage from "./platform/PlatformPage";
 import { platform } from "./platform/platform";
 import QuizPage from "./quiz/QuizPage";
+import Leaderboard from "./simulacao/Leaderboard";
 
 // Todas as páginas do site, num só sítio.
 // Para acrescentar uma página: criar o componente e juntar uma entrada aqui.
@@ -38,6 +39,15 @@ export const pages: Page[] = [
     render: () => <App />,
   },
   {
+    path: "/leaderboard",
+    aliases: ["/leaderboard.html"],
+    slug: "leaderboard",
+    menuLabel: "Leaderboard",
+    title: "Leaderboard · DevOps & Platform Engineering",
+    description: "As melhores pontuações da simulação de pipeline.",
+    render: () => <Leaderboard />,
+  },
+  {
     path: "/devops",
     aliases: ["/devops.html"],
     slug: "devops",
@@ -63,7 +73,7 @@ export const pages: Page[] = [
     title: "Quiz: simulação de pipeline · DevOps & Platform Engineering",
     description: "Quiz em forma de simulação: leva um commit por um pipeline DevOps até produção e vê as métricas DORA da tua execução.",
     render: () => <QuizPage />,
-  },
+  }
 ];
 
 const withoutTrailingSlash = (p: string) => (p.length > 1 && p.endsWith("/") ? p.slice(0, -1) : p);
