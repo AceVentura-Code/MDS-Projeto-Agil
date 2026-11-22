@@ -17,6 +17,8 @@ type Text = string | Record<Variant, string>;
 interface LogLine {
     who: Who;
     text: Text;
+    /** Only logged when the optional step with this id is enabled. */
+    requires?: string;
 }
  
 interface LogEntry {
@@ -26,10 +28,15 @@ interface LogEntry {
 }
  
 interface PipelineStep {
+    /** Unique id. Used to track state and to reference the step from other data. */
+    id: string;
     name: string;
+    /** Short description. "{preset}" is replaced by the active preset's label. */
     sub: string;
     /** How long the step stays in the "run" state (ms). */
     duration: number;
+    /** Makes the step optional: it only exists in the flow while its toggle is on. */
+    optional?: { label: string };
     /** Lines logged when the step starts. */
     start?: LogLine[];
     /** If the user ticked "has bug", the step fails and the pipeline stops here. */
@@ -40,12 +47,21 @@ interface PipelineStep {
     success?: LogLine[];
 }
  
+interface Preset {
+    id: string;
+    label: string;
+    /** Ids of the optional steps that make up the ideal flow for this preset. */
+    steps: string[];
+}
+ 
 /* ==========================================================================
  * PIPELINE DATA: edit this section to change the simulation
+ * The order of the array is the order of the steps in the flow.
  * ========================================================================== */
  
 const PIPELINE: PipelineStep[] = [
     {
+        id: "code",
         name: "Código",
         sub: "commit no Git",
         duration: 700,
@@ -60,10 +76,20 @@ const PIPELINE: PipelineStep[] = [
         ],
     },
     {
+        id: "quality",
+        name: "Qualidade",
+        sub: "análise automática",
+        duration: 700,
+        optional: { label: "Qualidade do código" },
+        start: [{ who: "sys", text: "A analisar o código automaticamente…" }],
+        success: [{ who: "sys", text: "Análise concluída: o código cumpre as regras de qualidade." }],
+    },
+    {
+        id: "tests",
         name: "Testes",
-        sub: "automáticos",
+        sub: "execução automática",
         duration: 900,
-        start: [{ who: "sys", text: "A correr os testes automáticos…" }],
+        start: [{ who: "sys", text: "A correr os testes automaticamente…" }],
         failOnBug: {
             log: [
                 { who: "sys", text: "Um teste falhou. A alteração não é publicada." },
@@ -74,11 +100,21 @@ const PIPELINE: PipelineStep[] = [
             ],
             hint: "Próximo passo: desmarca o erro e faz git push de novo.",
         },
-        success: [{ who: "sys", text: "Todos os testes passaram." }],
+        success: [{ who: "sys", text: "Testes concluídos: todos passaram." }],
     },
     {
+        id: "iac",
+        name: "Infraestrutura",
+        sub: "criação automática",
+        duration: 800,
+        optional: { label: "Infraestrutura como código" },
+        start: [{ who: "sys", text: "A criar a infraestrutura automaticamente a partir de código…" }],
+        success: [{ who: "ops", text: "Infraestrutura criada a partir de código, sem passos manuais." }],
+    },
+    {
+        id: "deploy",
         name: "Publicação",
-        sub: "automática",
+        sub: "entrega automática",
         duration: 800,
         start: [{ who: "sys", text: "A publicar automaticamente…" }],
         releases: true,
@@ -93,19 +129,59 @@ const PIPELINE: PipelineStep[] = [
         ],
     },
     {
+        id: "monitor",
         name: "Monitorização",
-        sub: "em produção",
+        sub: "dados em {preset}",
         duration: 700,
+        optional: { label: "Monitorização de dados" },
         success: [{ who: "ops", text: "A monitorização mostra tudo normal. Dev e Ops veem os mesmos dados." }],
+    },
+    {
+        id: "notify",
+        name: "Notificações",
+        sub: "alertas automáticos",
+        duration: 600,
+        optional: { label: "Notificações de monitorização" },
+        start: [{ who: "sys", text: "A enviar os alertas automaticamente…" }],
+        success: [{ who: "sys", text: "Notificações enviadas: Dev e Ops conhecem o estado da publicação." }],
     },
 ];
  
-/** What happens when the user clicks "Simular falha em produção". */
+/**
+ * Ideal combination of optional steps per preset (one per branch).
+ * Selecting a preset turns on exactly these steps. The step checkboxes are locked
+ * until the user picks the "custom" preset.
+ */
+const PRESETS: Preset[] = [
+    // Dev: feedback rápido, só a análise do código.
+    { id: "dev", label: "Dev", steps: ["quality"] },
+    // Staging: o mesmo, com um ambiente criado como em produção e monitorizado.
+    { id: "staging", label: "Staging", steps: ["quality", "iac", "monitor"] },
+    // Prod: fluxo completo, com alertas automáticos à equipa.
+    { id: "prod", label: "Prod", steps: ["quality", "iac", "monitor", "notify"] },
+];
+ 
+const DEFAULT_PRESET = "dev";
+ 
+/** Extra dropdown option that unlocks the step checkboxes. Keeps the current selection. */
+const CUSTOM_PRESET = { id: "custom", label: "Custom" };
+ 
+const PRESET_OPTIONS = [...PRESETS, CUSTOM_PRESET];
+ 
+/**
+ * What happens when the user clicks "Simular falha em produção".
+ * Only available when the `stage` step is active: without monitoring, nobody sees the failure.
+ */
 const PRODUCTION_FAILURE = {
-    /** Index of the pipeline step that is marked as failed. */
-    stage: PIPELINE.length - 1,
+    /** Id of the pipeline step that is marked as failed. */
+    stage: "monitor",
     log: [
         { who: "sys", text: "Alerta: aumento de erros em produção." },
+        {
+            who: "sys",
+            text: "Alerta enviado automaticamente ao Dev e ao Ops.",
+            requires: "notify",
+        },
         { who: "ops", text: "Vê o alerta e partilha os registos com o Dev." },
         {
             who: "dev",
@@ -123,6 +199,9 @@ const MESSAGES = {
         change: "Próximo passo: clica em “Simular falha em produção”.",
         fix: "Repara: as correções não planeadas e a taxa de retrabalho subiram. Faz mais git push e vê a taxa descer.",
     } as Record<Variant, string>,
+    hintNoMonitor: "Sem Monitorização ninguém vê falhas em produção. Ativa esse passo (preset Custom) para simular uma falha.",
+    optionalLegend: "Passos opcionais",
+    presetLabel: "preset",
 };
  
 /* ==========================================================================
@@ -149,7 +228,9 @@ const FOCUS =
 const BTN_PRIMARY = `border border-ink bg-ink px-4 py-2 font-mono text-xs text-paper transition hover:border-rust hover:bg-rust disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-ink disabled:hover:bg-ink ${FOCUS}`;
 const BTN_GHOST = `border border-line px-4 py-2 font-mono text-xs text-ink transition hover:border-rust hover:text-rust disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink ${FOCUS}`;
  
-const IDLE_STAGES: StageState[] = PIPELINE.map(() => "idle");
+const SELECT = `border border-line bg-paper px-3 py-2 font-mono text-xs text-ink transition hover:border-rust disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line ${FOCUS}`;
+ 
+const OPTIONAL_STEPS = PIPELINE.filter((s) => s.optional);
  
 /* ==========================================================================
  * HELPERS
@@ -164,6 +245,22 @@ function sleep(ms: number) {
  
 function resolveText(text: Text, variant: Variant): string {
     return typeof text === "string" ? text : text[variant];
+}
+ 
+/** Required steps are always active; optional ones only when toggled on. */
+function isActive(step: PipelineStep, enabled: Record<string, boolean>) {
+    return !step.optional || Boolean(enabled[step.id]);
+}
+ 
+/** Label of a preset, falling back to "Custom" for anything that is not a known preset. */
+function presetLabelOf(presetId: string): string {
+    return (PRESET_OPTIONS.find((p) => p.id === presetId) ?? CUSTOM_PRESET).label;
+}
+ 
+/** Builds the "enabled" map for a preset's ideal combination of steps. */
+function presetFor(presetId: string): Record<string, boolean> {
+    const preset = PRESETS.find((p) => p.id === presetId);
+    return Object.fromEntries((preset?.steps ?? []).map((id) => [id, true]));
 }
  
 /* ==========================================================================
@@ -248,12 +345,45 @@ function LogList({ entries }: { entries: LogEntry[] }) {
     );
 }
  
+interface OptionalTogglesProps {
+    enabled: Record<string, boolean>;
+    disabled: boolean;
+    onToggle: (id: string, on: boolean) => void;
+}
+ 
+function OptionalToggles({ enabled, disabled, onToggle }: OptionalTogglesProps) {
+    if (OPTIONAL_STEPS.length === 0) return null;
+    return (
+        <fieldset className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-0 p-0">
+            <legend className="sr-only">{MESSAGES.optionalLegend}</legend>
+            <span aria-hidden className="font-mono text-xs text-rust">
+                {MESSAGES.optionalLegend}
+            </span>
+            {OPTIONAL_STEPS.map((s) => (
+                <label key={s.id} className="flex items-center gap-2 px-1 font-mono text-xs text-ink-soft">
+                    <input
+                        type="checkbox"
+                        className={`h-4 w-4 accent-rust ${FOCUS}`}
+                        checked={Boolean(enabled[s.id])}
+                        disabled={disabled}
+                        onChange={(e) => onToggle(s.id, e.target.checked)}
+                    />
+                    {s.optional?.label}
+                </label>
+            ))}
+        </fieldset>
+    );
+}
+ 
 /* ==========================================================================
  * MAIN COMPONENT
  * ========================================================================== */
  
 export default function ExemploIterativo() {
-    const [stages, setStages] = useState<StageState[]>(IDLE_STAGES);
+    // Stage states are keyed by step id, so toggling optional steps never shifts them.
+    const [stages, setStages] = useState<Record<string, StageState>>({});
+    const [preset, setPreset] = useState(DEFAULT_PRESET);
+    const [enabled, setEnabled] = useState<Record<string, boolean>>(() => presetFor(DEFAULT_PRESET));
     const [log, setLog] = useState<LogEntry[]>([{ id: 0, who: "sys", text: MESSAGES.ready }]);
     const [hint, setHint] = useState(MESSAGES.hintStart);
  
@@ -277,15 +407,27 @@ export default function ExemploIterativo() {
         };
     }, []);
  
+    const activeSteps = PIPELINE.filter((s) => isActive(s, enabled));
+    const presetLabel = presetLabelOf(preset);
+ 
     /* ---- state helpers ---- */
  
-    const mark = (i: number, s: StageState) =>
-        setStages((prev) => prev.map((v, idx) => (idx === i ? s : v)));
+    const mark = (id: string, s: StageState) => setStages((prev) => ({ ...prev, [id]: s }));
  
     const addLog = (lines: LogLine[] | undefined, variant: Variant = "change") =>
-        lines?.forEach(({ who, text }) =>
-            setLog((l) => [{ id: nextId.current++, who, text: resolveText(text, variant) }, ...l])
-        );
+        lines
+            ?.filter((l) => !l.requires || enabled[l.requires])
+            .forEach(({ who, text }) =>
+                setLog((l) => [{ id: nextId.current++, who, text: resolveText(text, variant) }, ...l])
+            );
+ 
+    const toggleStep = (id: string, on: boolean) => setEnabled((prev) => ({ ...prev, [id]: on }));
+ 
+    const selectPreset = (id: string) => {
+        setPreset(id);
+        // "custom" keeps the current steps so the user can start editing from them.
+        if (id !== CUSTOM_PRESET.id) setEnabled(presetFor(id));
+    };
  
     /* ---- actions ---- */
  
@@ -295,6 +437,7 @@ export default function ExemploIterativo() {
         const myRun = ++runId.current;
         const variant: Variant = pendingFix ? "fix" : "change";
         const withBug = hasBug;
+        const steps = activeSteps; // snapshot: the flow is fixed for the whole run
  
         // Waits and tells us whether this run is still the current one.
         const wait = async (ms: number) => {
@@ -305,18 +448,16 @@ export default function ExemploIterativo() {
         setRunning(true);
         setStarted(true);
         setCanSimulate(false);
-        setStages(IDLE_STAGES);
+        setStages({});
         setLog([]);
  
-        for (let i = 0; i < PIPELINE.length; i++) {
-            const step = PIPELINE[i];
- 
-            mark(i, "run");
+        for (const step of steps) {
+            mark(step.id, "run");
             addLog(step.start, variant);
             if (!(await wait(step.duration))) return;
  
             if (step.failOnBug && withBug) {
-                mark(i, "fail");
+                mark(step.id, "fail");
                 addLog(step.failOnBug.log, variant);
                 setHint(resolveText(step.failOnBug.hint, variant));
                 setRunning(false);
@@ -331,13 +472,14 @@ export default function ExemploIterativo() {
                 }
             }
  
-            mark(i, "ok");
+            mark(step.id, "ok");
             addLog(step.success, variant);
         }
  
-        setHint(MESSAGES.hintAfterRun[variant]);
+        const canFail = steps.some((s) => s.id === PRODUCTION_FAILURE.stage);
+        setHint(variant === "change" && !canFail ? MESSAGES.hintNoMonitor : MESSAGES.hintAfterRun[variant]);
         setRunning(false);
-        setCanSimulate(true);
+        setCanSimulate(canFail);
     }
  
     function simulateFailure() {
@@ -348,9 +490,10 @@ export default function ExemploIterativo() {
         setHint(PRODUCTION_FAILURE.hint);
     }
  
+    // The preset and the optional-step toggles are configuration, so "Recomeçar" keeps them.
     function reset() {
         runId.current++;
-        setStages(IDLE_STAGES);
+        setStages({});
         setLog([{ id: nextId.current++, who: "sys", text: MESSAGES.ready }]);
         setHint(MESSAGES.hintStart);
         setDeploys(0);
@@ -376,6 +519,21 @@ export default function ExemploIterativo() {
                 <h2 className="max-w-2xl text-4xl font-semibold tracking-tight md:text-5xl">Exemplo interativo</h2>
  
                 <div className="mt-8 flex flex-wrap items-center gap-3">
+                    <label className="flex items-center gap-2 font-mono text-xs text-ink-soft">
+                        {MESSAGES.presetLabel}
+                        <select
+                            className={SELECT}
+                            value={preset}
+                            disabled={running}
+                            onChange={(e) => selectPreset(e.target.value)}
+                        >
+                            {PRESET_OPTIONS.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                    {p.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                     <button type="button" className={BTN_PRIMARY} onClick={push} disabled={running}>
                         <span aria-hidden>$ </span>git push
                     </button>
@@ -398,9 +556,21 @@ export default function ExemploIterativo() {
                     </button>
                 </div>
  
+                <OptionalToggles
+                    enabled={enabled}
+                    disabled={running || preset !== CUSTOM_PRESET.id}
+                    onToggle={toggleStep}
+                />
+ 
                 <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Fases do pipeline">
-                    {PIPELINE.map((step, i) => (
-                        <StageCard key={step.name} index={i} name={step.name} sub={step.sub} state={stages[i]} />
+                    {activeSteps.map((step, i) => (
+                        <StageCard
+                            key={step.id}
+                            index={i}
+                            name={step.name}
+                            sub={step.sub.replace("{preset}", presetLabel)}
+                            state={stages[step.id] ?? "idle"}
+                        />
                     ))}
                 </div>
  
