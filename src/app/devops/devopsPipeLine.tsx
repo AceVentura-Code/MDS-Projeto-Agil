@@ -161,7 +161,7 @@ const PRESETS: Preset[] = [
     { id: "prod", label: "Prod", steps: ["quality", "iac", "monitor", "notify"] },
 ];
  
-const DEFAULT_PRESET = "dev";
+const DEFAULT_PRESET = "prod";
  
 /** Extra dropdown option that unlocks the step checkboxes. Keeps the current selection. */
 const CUSTOM_PRESET = { id: "custom", label: "Custom" };
@@ -356,9 +356,9 @@ function OptionalToggles({ enabled, disabled, onToggle }: OptionalTogglesProps) 
     return (
         <fieldset className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-0 p-0">
             <legend className="sr-only">{MESSAGES.optionalLegend}</legend>
-            <span aria-hidden className="font-mono text-xs text-rust">
+            {/* <span aria-hidden className="font-mono text-xs text-rust">
                 {MESSAGES.optionalLegend}
-            </span>
+            </span> */}
             {OPTIONAL_STEPS.map((s) => (
                 <label key={s.id} className="flex items-center gap-2 px-1 font-mono text-xs text-ink-soft">
                     <input
@@ -549,7 +549,7 @@ export default function ExemploIterativo() {
                     </label>
                     <span className="flex-1" />
                     <button type="button" className={BTN_GHOST} onClick={simulateFailure} disabled={!canSimulate}>
-                        Simular falha em produção
+                        Simular falha
                     </button>
                     <button type="button" className={BTN_GHOST} onClick={reset}>
                         Recomeçar
