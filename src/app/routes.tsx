@@ -35,7 +35,6 @@ export const pages: Page[] = [
     menuLabel: "Leaderboard",
     title: "Leaderboard · DevOps & Platform Engineering",
     description: "As melhores pontuações da simulação de pipeline.",
-    render: () => <Leaderboard />,
   },
   {
     path: "/devops",
