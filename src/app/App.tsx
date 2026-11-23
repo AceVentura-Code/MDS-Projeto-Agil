@@ -1,6 +1,7 @@
 import Section from "./components/Section";
 import { comparison, glossary } from "./content";
 import Timeline from "./components/Timeline";
+import {Link} from "@tanstack/react-router";
 
 // Resumo de DevOps na página inicial. A explicação completa está na página /devops.
 const devopsIdeas = [
@@ -88,9 +89,9 @@ export default function App() {
               </li>
             ))}
           </ul>
-          <a href="/devops" className={linkClass}>
+          <Link to="/devops" className={linkClass}>
             Ver o ciclo interativo e as práticas <span aria-hidden>→</span>
-          </a>
+          </Link>
         </Section>
 
         <Section
@@ -108,9 +109,9 @@ export default function App() {
               </li>
             ))}
           </ul>
-          <a href="/platform" className={linkClass}>
+          <Link to="/platform" className={linkClass}>
             Ver a plataforma interna e a calculadora DORA <span aria-hidden>→</span>
-          </a>
+          </Link>
         </Section>
 
         <Section

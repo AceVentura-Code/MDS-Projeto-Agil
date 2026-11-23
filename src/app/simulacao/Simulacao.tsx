@@ -6,6 +6,7 @@ import { average, formatClock, formatLong, formatShort, levelFor, type Incident,
 import { exitFade, exitLeft, exitUp, shake, useMotion, type Step } from "./motion";
 import { pickScenarios, stages } from "./cenarios";
 import { calcularPontuacao, formatarPontos, pontuacaoMaxima, REGRAS, type PontosFase, type RegistoFase } from "./pontuacao";
+import { submitScore } from "./supabase";
 
 type Phase = "start" | "question" | "incident" | "report";
 
@@ -222,6 +223,9 @@ const doraHref = "/platform#dora";
 const praticasHref = "/devops#praticas";
 
 export default function Simulacao({ index = "Simulação", standalone = false }: Props) {
+  const [nome, setNome] = useState("");
+  const [envio, setEnvio] = useState<"idle" | "sending" | "sent" | "error">("idle");
+
   const Heading = standalone ? "h1" : "h2";
   const [phase, setPhase] = useState<Phase>("start");
   const [current, setCurrent] = useState(0);
@@ -328,6 +332,7 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
   }
 
   function start(t = Date.now()) {
+    setEnvio("idle");
     motion.cancelAll();
     busy.current = false;
     interacted.current = true;
@@ -436,6 +441,15 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
     }, Math.max(0, falta));
     return () => clearTimeout(id);
   });
+
+  async function enviarPontuacao() {
+    const limpo = nome.trim();
+    if (!limpo || envio === "sending" || envio === "sent") return;
+    setEnvio("sending");
+    const ok = await submitScore(limpo, pontuacao.total);
+    setEnvio(ok ? "sent" : "error");
+    announce(ok ? "Pontuação enviada para o leaderboard." : "Não foi possível enviar a pontuação.");
+  }
 
   function advance(t = Date.now()) {
     if (!run) return;
@@ -724,6 +738,49 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
               ))}
             </dl>
           </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              enviarPontuacao();
+            }}
+            className="mt-10 max-w-xl"
+          >
+            <label htmlFor="nome-leaderboard" className={eyebrowCls}>
+              Entrar no leaderboard
+            </label>
+              {envio === "sent" ? (
+                  <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold">
+                    <span>
+                      <span className="text-moss">✓</span> Pontuação enviada.
+                    </span>
+                    <a href="/leaderboard" className={textLink}>Ver leaderboard{" "}
+                      <span aria-hidden className={linkArrow}>→</span>
+                    </a>
+                  </p>
+              ) : (
+                  <div className="mt-3 flex flex-wrap items-center gap-4">
+                    <input
+                      id="nome-leaderboard"
+                      type="text"
+                      value={nome}
+                      onChange={(e) => setNome(e.target.value)}
+                      maxLength={20}
+                      autoComplete="nickname"
+                      placeholder="O teu nome"
+                      className="rounded-md border border-line bg-paper px-4 py-3 font-mono text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rust"
+                    />
+                    <button type="submit" disabled={!nome.trim() || envio === "sending"} className={primary}>
+                      {envio === "sending" ? "A enviar…" : "Enviar"}
+                    </button>
+                  </div>
+              )}
+            {envio === "error" && (
+              <p className="mt-3 text-sm text-ink-soft">
+                <span className="text-rust">✗</span> Não foi possível enviar. Tenta outra vez.
+              </p>
+            )}
+          </form>
 
           <div className="mt-10 grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
             <ol className="divide-y divide-line border-y border-line">

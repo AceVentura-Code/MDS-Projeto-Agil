@@ -1,11 +1,3 @@
-import type { ReactNode } from "react";
-import App from "./App";
-import DecisoesPage from "./decisoes/DecisoesPage";
-import DevOpsPage from "./devops/DevOpsPage";
-import PlatformPage from "./platform/PlatformPage";
-import { platform } from "./platform/platform";
-import QuizPage from "./quiz/QuizPage";
-
 // Todas as páginas do site, num só sítio.
 // Para acrescentar uma página: criar o componente e juntar uma entrada aqui.
 // O menu (SiteHeader), o título do separador e o endereço saem desta lista.
@@ -25,7 +17,6 @@ export type Page = {
   description: string;
   /** Secções da própria página, mostradas no menu (só a página inicial usa). */
   sections?: { href: string; label: string }[];
-  render: () => ReactNode;
 };
 
 export const pages: Page[] = [
@@ -36,7 +27,14 @@ export const pages: Page[] = [
     menuLabel: "Início",
     title: "DevOps & Platform Engineering",
     description: "Uma introdução direta a DevOps e Platform Engineering: o ciclo, as práticas e o papel das plataformas internas.",
-    render: () => <App />,
+  },
+  {
+    path: "/leaderboard",
+    aliases: ["/leaderboard.html"],
+    slug: "leaderboard",
+    menuLabel: "Leaderboard",
+    title: "Leaderboard · DevOps & Platform Engineering",
+    description: "As melhores pontuações da simulação de pipeline.",
   },
   {
     path: "/devops",
@@ -45,7 +43,6 @@ export const pages: Page[] = [
     menuLabel: "DevOps",
     title: "DevOps · DevOps & Platform Engineering",
     description: "O que é DevOps: cultura, práticas e o ciclo de entrega contínua.",
-    render: () => <DevOpsPage />,
   },
   {
     path: "/platform",
@@ -54,7 +51,6 @@ export const pages: Page[] = [
     menuLabel: "Plataforma & DORA",
     title: "Platform Engineering e DORA · DevOps & Platform Engineering",
     description: "Platform Engineering e métricas DORA: plataformas internas e como medir a entrega de software.",
-    render: () => <PlatformPage lesson={platform} />,
   },
   {
     path: "/decisoes",
@@ -72,7 +68,6 @@ export const pages: Page[] = [
     menuLabel: "Quiz →",
     title: "Quiz: simulação de pipeline · DevOps & Platform Engineering",
     description: "Quiz em forma de simulação: leva um commit por um pipeline DevOps até produção e vê as métricas DORA da tua execução.",
-    render: () => <QuizPage />,
   },
 ];
 

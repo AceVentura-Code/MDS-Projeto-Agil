@@ -1,8 +1,8 @@
 import BlockRenderer from "../components/BlockRenderer";
-import type {Lesson} from "./platform";
+import {platform as lesson} from "./platform";
 
 // O cabeçalho (menu) e o rodapé são comuns a todas as páginas: estão no Site.tsx.
-export default function PlatformPage({ lesson }: { lesson: Lesson }) {
+export default function PlatformPage() {
     return (
         <>
             <main className="mx-auto max-w-6xl px-6">
