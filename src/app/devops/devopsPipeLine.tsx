@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
  
 /* ==========================================================================
@@ -10,6 +9,9 @@ type Who = "dev" | "ops" | "sys";
  
 /** "change" = normal push; "fix" = push that fixes a production problem. */
 type Variant = "change" | "fix";
+ 
+type View = "log" | "script";
+type Provider = "github" | "gitlab";
  
 /** Plain text, or different text depending on the kind of push. */
 type Text = string | Record<Variant, string>;
@@ -27,6 +29,17 @@ interface LogEntry {
     text: string;
 }
  
+/**
+ * CI job that represents a step in the example script.
+ * "{env}" is replaced by the active preset's id (also used as the branch name).
+ */
+interface CiJob {
+    /** Job name (GitHub) and stage name (GitLab). */
+    job: string;
+    github: { steps: string[]; extra?: string[] };
+    gitlab: { script: string[]; extra?: string[] };
+}
+ 
 interface PipelineStep {
     /** Unique id. Used to track state and to reference the step from other data. */
     id: string;
@@ -37,6 +50,8 @@ interface PipelineStep {
     duration: number;
     /** Makes the step optional: it only exists in the flow while its toggle is on. */
     optional?: { label: string };
+    /** How the step looks in the example script. Steps without it (e.g. the trigger) get no job. */
+    ci?: CiJob;
     /** Lines logged when the step starts. */
     start?: LogLine[];
     /** If the user ticked "has bug", the step fails and the pipeline stops here. */
@@ -80,6 +95,11 @@ const PIPELINE: PipelineStep[] = [
         name: "Qualidade",
         sub: "análise automática",
         duration: 700,
+        ci: {
+            job: "quality",
+            github: { steps: ["- uses: actions/checkout@v4", "- run: npm ci", "- run: npm run lint"] },
+            gitlab: { script: ["npm ci", "npm run lint"] },
+        },
         optional: { label: "Qualidade do código" },
         start: [{ who: "sys", text: "A analisar o código automaticamente…" }],
         success: [{ who: "sys", text: "Análise concluída: o código cumpre as regras de qualidade." }],
@@ -89,6 +109,11 @@ const PIPELINE: PipelineStep[] = [
         name: "Testes",
         sub: "execução automática",
         duration: 900,
+        ci: {
+            job: "test",
+            github: { steps: ["- uses: actions/checkout@v4", "- run: npm ci", "- run: npm test"] },
+            gitlab: { script: ["npm ci", "npm test"] },
+        },
         start: [{ who: "sys", text: "A correr os testes automaticamente…" }],
         failOnBug: {
             log: [
@@ -107,6 +132,21 @@ const PIPELINE: PipelineStep[] = [
         name: "Infraestrutura",
         sub: "criação automática",
         duration: 800,
+        ci: {
+            job: "infra",
+            github: {
+                steps: [
+                    "- uses: actions/checkout@v4",
+                    "- uses: hashicorp/setup-terraform@v3",
+                    "- run: terraform init",
+                    "- run: terraform apply -auto-approve -var env={env}",
+                ],
+            },
+            gitlab: {
+                extra: ["image:", "  name: hashicorp/terraform:1.9", '  entrypoint: [""]'],
+                script: ["terraform init", "terraform apply -auto-approve -var env={env}"],
+            },
+        },
         optional: { label: "Infraestrutura como código" },
         start: [{ who: "sys", text: "A criar a infraestrutura automaticamente a partir de código…" }],
         success: [{ who: "ops", text: "Infraestrutura criada a partir de código, sem passos manuais." }],
@@ -116,6 +156,11 @@ const PIPELINE: PipelineStep[] = [
         name: "Publicação",
         sub: "entrega automática",
         duration: 800,
+        ci: {
+            job: "deploy",
+            github: { steps: ["- uses: actions/checkout@v4", "- run: ./scripts/deploy.sh {env}"] },
+            gitlab: { script: ["./scripts/deploy.sh {env}"] },
+        },
         start: [{ who: "sys", text: "A publicar automaticamente…" }],
         releases: true,
         success: [
@@ -133,6 +178,11 @@ const PIPELINE: PipelineStep[] = [
         name: "Monitorização",
         sub: "dados em {preset}",
         duration: 700,
+        ci: {
+            job: "monitor",
+            github: { steps: ["- uses: actions/checkout@v4", "- run: ./scripts/check-metrics.sh {env}"] },
+            gitlab: { script: ["./scripts/check-metrics.sh {env}"] },
+        },
         optional: { label: "Monitorização de dados" },
         success: [{ who: "ops", text: "A monitorização mostra tudo normal. Dev e Ops veem os mesmos dados." }],
     },
@@ -141,6 +191,14 @@ const PIPELINE: PipelineStep[] = [
         name: "Notificações",
         sub: "alertas automáticos",
         duration: 600,
+        ci: {
+            job: "notify",
+            github: {
+                extra: ["if: always()"],
+                steps: ["- uses: actions/checkout@v4", "- run: ./scripts/notify.sh {env}"],
+            },
+            gitlab: { extra: ["when: always"], script: ["./scripts/notify.sh {env}"] },
+        },
         optional: { label: "Notificações de monitorização" },
         start: [{ who: "sys", text: "A enviar os alertas automaticamente…" }],
         success: [{ who: "sys", text: "Notificações enviadas: Dev e Ops conhecem o estado da publicação." }],
@@ -161,7 +219,7 @@ const PRESETS: Preset[] = [
     { id: "prod", label: "Prod", steps: ["quality", "iac", "monitor", "notify"] },
 ];
  
-const DEFAULT_PRESET = "prod";
+const DEFAULT_PRESET = "dev";
  
 /** Extra dropdown option that unlocks the step checkboxes. Keeps the current selection. */
 const CUSTOM_PRESET = { id: "custom", label: "Custom" };
@@ -201,6 +259,9 @@ const MESSAGES = {
     } as Record<Variant, string>,
     hintNoMonitor: "Sem Monitorização ninguém vê falhas em produção. Ativa esse passo (preset Custom) para simular uma falha.",
     optionalLegend: "Passos opcionais",
+    viewGroup: "Vista do exemplo",
+    scriptTrigger: "Código: um push nesta branch dispara o pipeline",
+    switchTo: "Ver em",
     presetLabel: "preset",
 };
  
@@ -232,6 +293,16 @@ const SELECT = `border border-line bg-paper px-3 py-2 font-mono text-xs text-ink
  
 const OPTIONAL_STEPS = PIPELINE.filter((s) => s.optional);
  
+const VIEWS: { id: View; label: string }[] = [
+    { id: "log", label: "Registo de atividade" },
+    { id: "script", label: "Script Exemplo" },
+];
+ 
+const PROVIDERS: Record<Provider, { label: string; file: string }> = {
+    github: { label: "GitHub Actions", file: ".github/workflows/pipeline.yml" },
+    gitlab: { label: "GitLab CI", file: ".gitlab-ci.yml" },
+};
+ 
 /* ==========================================================================
  * HELPERS
  * ========================================================================== */
@@ -261,6 +332,47 @@ function presetLabelOf(presetId: string): string {
 function presetFor(presetId: string): Record<string, boolean> {
     const preset = PRESETS.find((p) => p.id === presetId);
     return Object.fromEntries((preset?.steps ?? []).map((id) => [id, true]));
+}
+ 
+/** Example script for the active steps, in the syntax of the chosen provider. */
+function buildScript(provider: Provider, steps: PipelineStep[], env: string): string {
+    const jobs = steps.filter((st) => st.ci);
+    const out: string[] = [`# ${MESSAGES.scriptTrigger}`];
+ 
+    if (provider === "github") {
+        out.push("name: Pipeline", "on:", "  push:", `    branches: [${env}]`, "", "jobs:");
+        jobs.forEach((st, i) => {
+            const ci = st.ci!;
+            out.push(`  # ${st.name}`, `  ${ci.job}:`);
+            if (i > 0) out.push(`    needs: ${jobs[i - 1].ci!.job}`);
+            ci.github.extra?.forEach((l) => out.push(`    ${l}`));
+            out.push("    runs-on: ubuntu-latest", "    steps:");
+            ci.github.steps.forEach((l) => out.push(`      ${l}`));
+            out.push("");
+        });
+    } else {
+        out.push(
+            "workflow:",
+            "  rules:",
+            `    - if: $CI_COMMIT_BRANCH == "${env}"`,
+            "",
+            "default:",
+            "  image: node:20",
+            "",
+            `stages: [${jobs.map((st) => st.ci!.job).join(", ")}]`,
+            ""
+        );
+        jobs.forEach((st) => {
+            const ci = st.ci!;
+            out.push(`# ${st.name}`, `${ci.job}:`, `  stage: ${ci.job}`);
+            ci.gitlab.extra?.forEach((l) => out.push(`  ${l}`));
+            out.push("  script:");
+            ci.gitlab.script.forEach((l) => out.push(`    - ${l}`));
+            out.push("");
+        });
+    }
+ 
+    return out.join("\n").replaceAll("{env}", env).trimEnd();
 }
  
 /* ==========================================================================
@@ -332,9 +444,51 @@ function StageCard({ index, name, sub, state }: StageCardProps) {
     );
 }
  
+interface ViewTabsProps {
+    view: View;
+    onChange: (v: View) => void;
+}
+ 
+function ViewTabs({ view, onChange }: ViewTabsProps) {
+    return (
+        <div className="flex" role="group" aria-label={MESSAGES.viewGroup}>
+            {VIEWS.map((v, i) => (
+                <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={view === v.id}
+                    onClick={() => onChange(v.id)}
+                    className={`border px-4 py-2 font-mono text-xs transition ${i > 0 ? "-ml-px" : ""} ${
+                        view === v.id
+                            ? "border-ink bg-ink text-paper"
+                            : "border-line text-ink hover:border-rust hover:text-rust"
+                    } ${FOCUS}`}
+                >
+                    {v.label}
+                </button>
+            ))}
+        </div>
+    );
+}
+ 
+function ScriptView({ file, code }: { file: string; code: string }) {
+    return (
+        <div className="mt-3 border-y border-line">
+            <p className="border-b border-line py-2 font-mono text-xs text-ink-soft">{file}</p>
+            <pre
+                tabIndex={0}
+                aria-label={file}
+                className={`min-h-40 overflow-x-auto py-3 font-mono text-xs leading-relaxed text-ink ${FOCUS}`}
+            >
+                <code>{code}</code>
+            </pre>
+        </div>
+    );
+}
+ 
 function LogList({ entries }: { entries: LogEntry[] }) {
     return (
-        <ul className="mt-6 min-h-40 divide-y divide-line border-y border-line" aria-live="polite">
+        <ul className="mt-3 min-h-40 divide-y divide-line border-y border-line" aria-live="polite">
             {entries.map((e) => (
                 <li key={e.id} className="grid grid-cols-[4.5rem_1fr] gap-4 py-3">
                     <span className={`font-mono text-xs uppercase ${WHO_STYLE[e.who]}`}>{WHO_LABEL[e.who]}</span>
@@ -356,9 +510,9 @@ function OptionalToggles({ enabled, disabled, onToggle }: OptionalTogglesProps) 
     return (
         <fieldset className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-0 p-0">
             <legend className="sr-only">{MESSAGES.optionalLegend}</legend>
-            {/* <span aria-hidden className="font-mono text-xs text-rust">
+            <span aria-hidden className="font-mono text-xs text-rust">
                 {MESSAGES.optionalLegend}
-            </span> */}
+            </span>
             {OPTIONAL_STEPS.map((s) => (
                 <label key={s.id} className="flex items-center gap-2 px-1 font-mono text-xs text-ink-soft">
                     <input
@@ -384,6 +538,8 @@ export default function ExemploIterativo() {
     const [stages, setStages] = useState<Record<string, StageState>>({});
     const [preset, setPreset] = useState(DEFAULT_PRESET);
     const [enabled, setEnabled] = useState<Record<string, boolean>>(() => presetFor(DEFAULT_PRESET));
+    const [view, setView] = useState<View>("log");
+    const [provider, setProvider] = useState<Provider>("github");
     const [log, setLog] = useState<LogEntry[]>([{ id: 0, who: "sys", text: MESSAGES.ready }]);
     const [hint, setHint] = useState(MESSAGES.hintStart);
  
@@ -507,6 +663,8 @@ export default function ExemploIterativo() {
  
     /* ---- derived values ---- */
  
+    const otherProvider: Provider = provider === "github" ? "gitlab" : "github";
+    const script = buildScript(provider, activeSteps, preset);
     const rate = deploys ? Math.round((rework / deploys) * 100) : null;
  
     /* ---- render ---- */
@@ -549,7 +707,7 @@ export default function ExemploIterativo() {
                     </label>
                     <span className="flex-1" />
                     <button type="button" className={BTN_GHOST} onClick={simulateFailure} disabled={!canSimulate}>
-                        Simular falha
+                        Simular falha em produção
                     </button>
                     <button type="button" className={BTN_GHOST} onClick={reset}>
                         Recomeçar
@@ -574,7 +732,27 @@ export default function ExemploIterativo() {
                     ))}
                 </div>
  
-                <LogList entries={log} />
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <ViewTabs view={view} onChange={setView} />
+                    {view === "script" && (
+                        <>
+                            <span className="flex-1" />
+                            <button
+                                type="button"
+                                className={BTN_GHOST}
+                                onClick={() => setProvider(otherProvider)}
+                            >
+                                {MESSAGES.switchTo} {PROVIDERS[otherProvider].label}
+                            </button>
+                        </>
+                    )}
+                </div>
+ 
+                {view === "log" ? (
+                    <LogList entries={log} />
+                ) : (
+                    <ScriptView file={PROVIDERS[provider].file} code={script} />
+                )}
  
                 <p className="mt-4 font-mono text-xs text-rust" aria-live="polite">
                     <span aria-hidden>→ </span>
