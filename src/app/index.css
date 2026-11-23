@@ -25,6 +25,10 @@
     --dur-base: 240ms;
     --dur-shake: 280ms;
     --dur-slow: 480ms;
+    /* Troca de passo numa simulação (saída curta + entrada). */
+    --dur-step: 320ms;
+    /* Movimento reduzido: só um fade curto. */
+    --dur-reduced: 100ms;
     --stagger: 40ms;
     --shift: 16px;
     --pulse: 1.6s;
@@ -241,3 +245,5 @@
     .sim-dim, .sim-alert::before, .sim-vignette { transition-duration: var(--dur-fast); }
   }
 }
+
+/* A simulação de decisões (decisoes/) tem os seus estilos isolados em decisoes/sala.css. */

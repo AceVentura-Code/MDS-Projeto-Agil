@@ -13,7 +13,7 @@ export type Step = {
 export const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
-const read = (name: Token) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+export const read = (name: Token) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /** Token de tempo em milissegundos ("180ms" → 180, "1.6s" → 1600). */
 export function ms(name: Token) {
@@ -68,7 +68,7 @@ export const shake = (el: HTMLElement | null): Step => ({
  */
 function reduce(s: Step & { el: HTMLElement }): (Step & { el: HTMLElement }) | null {
   if (!s.keyframes.some((k) => "opacity" in k)) return null;
-  return { ...exitFade(s.el), el: s.el, duration: "--dur-fast" };
+  return { ...exitFade(s.el), el: s.el, duration: "--dur-reduced" };
 }
 
 function createMotion() {
