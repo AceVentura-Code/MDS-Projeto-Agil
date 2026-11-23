@@ -366,5 +366,5 @@ export const platform: Lesson = {
         },
     ],
 
-    next: { href: "/quiz", label: "Simulação: põe tudo em prática" },
+    next: { href: "/decisoes", label: "Simulação: decide como uma equipa de plataforma" },
 };

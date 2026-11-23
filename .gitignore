@@ -9,7 +9,7 @@ build/
 .netlify/
 
 # Variáveis de ambiente
-.env
+src/.env
 .env.*
 !.env.example
 

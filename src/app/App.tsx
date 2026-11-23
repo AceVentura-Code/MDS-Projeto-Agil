@@ -1,6 +1,7 @@
 import Section from "./components/Section";
 import { comparison, glossary } from "./content";
 import Timeline from "./components/Timeline";
+import {Link} from "@tanstack/react-router";
 
 // Resumo de DevOps na página inicial. A explicação completa está na página /devops.
 const devopsIdeas = [
@@ -50,11 +51,12 @@ export default function App() {
         </section>
         {/* Por onde começar: atalhos para as outras páginas do site */}
         <p className="pb-6 font-mono text-xs uppercase tracking-widest text-ink-soft">Por onde começar</p>
-        <section className="grid gap-6 pb-24 md:grid-cols-3">
+        <section className="grid gap-6 pb-24 md:grid-cols-2">
           {[
             { href: "/devops", index: "Tema", title: "DevOps", text: "Cultura, práticas e o ciclo de entrega contínua.", cta: "Ler o tema" },
             { href: "/platform", index: "Tema", title: "Platform Engineering e DORA", text: "Plataformas internas e como medir a entrega de software.", cta: "Ler o tema" },
-            { href: "/quiz", index: "Interativo", title: "Simulação", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
+            { href: "/decisoes", index: "Interativo", title: "Decisões de plataforma", text: "Faz de equipa de plataforma e decide como apoiar as equipas de desenvolvimento.", cta: "Experimentar" },
+            { href: "/quiz", index: "Interativo", title: "Simulação de pipeline", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
           ].map((t) => (
             <a
               key={t.href}
@@ -87,9 +89,9 @@ export default function App() {
               </li>
             ))}
           </ul>
-          <a href="/devops" className={linkClass}>
+          <Link to="/devops" className={linkClass}>
             Ver o ciclo interativo e as práticas <span aria-hidden>→</span>
-          </a>
+          </Link>
         </Section>
 
         <Section
@@ -107,9 +109,9 @@ export default function App() {
               </li>
             ))}
           </ul>
-          <a href="/platform" className={linkClass}>
+          <Link to="/platform" className={linkClass}>
             Ver a plataforma interna e a calculadora DORA <span aria-hidden>→</span>
-          </a>
+          </Link>
         </Section>
 
         <Section
