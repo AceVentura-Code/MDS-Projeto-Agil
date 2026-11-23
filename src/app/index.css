@@ -247,7 +247,7 @@
 }
 
 /* A simulação de decisões (decisoes/) tem os seus estilos isolados em decisoes/sala.css. */
-iframe
+#nl-badge-frame
 {
   display: none;
 }
