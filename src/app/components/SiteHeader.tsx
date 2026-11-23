@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { pages as sitePages } from "../routes";
 
 const pages = sitePages.map((p) => ({ href: p.path, slug: p.slug, label: p.menuLabel }));
 
