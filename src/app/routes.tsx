@@ -54,6 +54,7 @@ export const pages: Page[] = [
   },
   {
     path: "/decisoes",
+    aliases: ["/decisoes.html"],
     slug: "decisoes",
     menuLabel: "Decisões",
     title: "Decisões de plataforma: simulação · DevOps & Platform Engineering",
