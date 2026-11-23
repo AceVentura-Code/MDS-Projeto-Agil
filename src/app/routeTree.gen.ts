@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './../routes/__root'
 import { Route as IndexRouteImport } from './../routes/index'
 import { Route as DevopsRouteImport } from './../routes/devops'
+import { Route as LeaderboardRouteImport } from './../routes/leaderboard'
 import { Route as PlatformRouteImport } from './../routes/platform'
 import { Route as QuizRouteImport } from './../routes/quiz'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const DevopsRoute = DevopsRouteImport.update({
   id: '/devops',
   path: '/devops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeaderboardRoute = LeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlatformRoute = PlatformRouteImport.update({
@@ -38,12 +44,14 @@ const QuizRoute = QuizRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/devops': typeof DevopsRoute
+  '/leaderboard': typeof LeaderboardRoute
   '/platform': typeof PlatformRoute
   '/quiz': typeof QuizRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/devops': typeof DevopsRoute
+  '/leaderboard': typeof LeaderboardRoute
   '/platform': typeof PlatformRoute
   '/quiz': typeof QuizRoute
 }
@@ -51,20 +59,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/devops': typeof DevopsRoute
+  '/leaderboard': typeof LeaderboardRoute
   '/platform': typeof PlatformRoute
   '/quiz': typeof QuizRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/devops' | '/platform' | '/quiz'
+  fullPaths: '/' | '/devops' | '/leaderboard' | '/platform' | '/quiz'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/devops' | '/platform' | '/quiz'
-  id: '__root__' | '/' | '/devops' | '/platform' | '/quiz'
+  to: '/' | '/devops' | '/leaderboard' | '/platform' | '/quiz'
+  id: '__root__' | '/' | '/devops' | '/leaderboard' | '/platform' | '/quiz'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DevopsRoute: typeof DevopsRoute
+  LeaderboardRoute: typeof LeaderboardRoute
   PlatformRoute: typeof PlatformRoute
   QuizRoute: typeof QuizRoute
 }
@@ -83,6 +93,13 @@ declare module '@tanstack/react-router' {
       path: '/devops'
       fullPath: '/devops'
       preLoaderRoute: typeof DevopsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/leaderboard': {
+      id: '/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/leaderboard'
+      preLoaderRoute: typeof LeaderboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/platform': {
@@ -105,6 +122,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DevopsRoute: DevopsRoute,
+  LeaderboardRoute: LeaderboardRoute,
   PlatformRoute: PlatformRoute,
   QuizRoute: QuizRoute,
 }

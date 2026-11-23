@@ -29,6 +29,14 @@ export const pages: Page[] = [
     description: "Uma introdução direta a DevOps e Platform Engineering: o ciclo, as práticas e o papel das plataformas internas.",
   },
   {
+    path: "/leaderboard",
+    aliases: ["/leaderboard.html"],
+    slug: "leaderboard",
+    menuLabel: "Leaderboard",
+    title: "Leaderboard · DevOps & Platform Engineering",
+    description: "As melhores pontuações da simulação de pipeline.",
+  },
+  {
     path: "/devops",
     aliases: ["/devops.html"],
     slug: "devops",
