@@ -58,8 +58,7 @@ export const pages: Page[] = [
     menuLabel: "Decisões",
     title: "Decisões de plataforma: simulação · DevOps & Platform Engineering",
     description:
-      "Simulação interativa de Platform Engineering: faz de equipa de plataforma, toma decisões sobre autosserviço e boas práticas e vê as vantagens e os compromissos.",
-    render: () => <DecisoesPage />,
+      "Simulação interativa de Platform Engineering: faz de equipa de plataforma, toma decisões sobre autosserviço e boas práticas e vê as vantagens e os compromissos."
   },
   {
     path: "/quiz",
