@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Variante dark: segue o atributo data-theme do <html> (posto em index.html antes de pintar e mudado
+   pelo botão do cabeçalho, ThemeToggle.tsx). Usar só para o que os tokens abaixo não resolvem. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: "Bricolage Grotesque", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -11,6 +15,31 @@
   --color-line: #d6d0c2;
   --color-rust: #c4572f;
   --color-moss: #5f7a52;
+  /* Blocos em destaque (cartão DORA, histórias, código): escuros nos dois temas. */
+  --color-inverse: #1c1b19;
+  --color-on-inverse: #f4f1ea;
+}
+
+/* ---------- Tema escuro ----------
+   Os mesmos tokens com valores noturnos: papel quente quase preto, tinta cor de pergaminho e
+   ferrugem/musgo mais claros para manter o contraste (texto ≥ 4.5:1 sobre paper e paper-2).
+   Como todo o site usa os tokens, as páginas mudam sem mexer em cada componente. */
+@layer base {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-paper: #151412;
+    --color-paper-2: #1e1c19;
+    --color-ink: #ece6da;
+    --color-ink-soft: #a9a294;
+    --color-line: #353129;
+    --color-rust: #e2774d;
+    --color-moss: #8fae7f;
+    --color-inverse: #24211d;
+    --color-on-inverse: #ece6da;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
 }
 
 @layer base {
@@ -245,6 +274,25 @@
     .sim-dim, .sim-alert::before, .sim-vignette { transition-duration: var(--dur-fast); }
   }
 }
+
+/* ---------- Troca de tema ----------
+   Com View Transitions, o tema novo abre-se num círculo a partir do botão (--tema-x, --tema-y e
+   --tema-r, postos em ThemeToggle.tsx). Só durante a troca (classe .tema-a-mudar no <html>): a troca
+   de página continua com o fade de cima. Sem View Transitions ou com movimento reduzido, muda logo. */
+@keyframes tema-abre {
+  from { clip-path: circle(0 at var(--tema-x) var(--tema-y)); }
+  to { clip-path: circle(var(--tema-r) at var(--tema-x) var(--tema-y)); }
+}
+.tema-a-mudar::view-transition-old(root),
+.tema-a-mudar::view-transition-old(site-header) {
+  display: block;
+  animation: none;
+}
+.tema-a-mudar::view-transition-new(root),
+.tema-a-mudar::view-transition-new(site-header) {
+  animation: tema-abre var(--dur-slow) var(--ease-in-out) both;
+}
+.tema-a-mudar::view-transition-group(site-header) { animation: none; }
 
 /* A simulação de decisões (decisoes/) tem os seus estilos isolados em decisoes/sala.css. */
 #nl-badge-frame

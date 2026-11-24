@@ -280,8 +280,8 @@ const WHO_STYLE: Record<Who, string> = {
 const STATE: Record<StageState, { box: string; tone: string; label: string; mark: string }> = {
     idle: { box: "border-t-line bg-paper", tone: "text-ink-soft", label: "em espera", mark: "○" },
     run: { box: "border-t-rust bg-rust/5", tone: "text-rust", label: "a correr", mark: "●" },
-    ok: { box: "border-t-emerald-700 bg-emerald-700/5", tone: "text-emerald-700", label: "concluído", mark: "✓" },
-    fail: { box: "border-t-red-700 bg-red-700/5", tone: "text-red-700", label: "falhou", mark: "✕" },
+    ok: { box: "border-t-emerald-700 bg-emerald-700/5 dark:border-t-emerald-400 dark:bg-emerald-400/10", tone: "text-emerald-700 dark:text-emerald-400", label: "concluído", mark: "✓" },
+    fail: { box: "border-t-red-700 bg-red-700/5 dark:border-t-red-400 dark:bg-red-400/10", tone: "text-red-700 dark:text-red-400", label: "falhou", mark: "✕" },
 };
  
 const FOCUS =
