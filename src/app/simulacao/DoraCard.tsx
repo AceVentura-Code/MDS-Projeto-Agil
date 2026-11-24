@@ -84,12 +84,12 @@ export default function DoraCard({ metrics, level }: { metrics: DoraMetric[]; le
   }, [mode]);
 
   return (
-    <aside ref={ref} data-motion={mode} className="self-start rounded-lg bg-ink p-8 text-paper">
-      <p className="font-mono text-xs tracking-widest text-paper/60 uppercase">Métricas DORA · esta execução</p>
+    <aside ref={ref} data-motion={mode} className="self-start rounded-lg bg-inverse p-8 text-on-inverse">
+      <p className="font-mono text-xs tracking-widest text-on-inverse/60 uppercase">Métricas DORA · esta execução</p>
       <dl className="mt-6 space-y-5">
         {metrics.map((m, i) => (
-          <div key={m.label} className="sim-metric border-b border-paper/15 pb-4" style={{ "--i": i } as CSSProperties}>
-            <dt className="text-sm text-paper/70">{m.label}</dt>
+          <div key={m.label} className="sim-metric border-b border-on-inverse/15 pb-4" style={{ "--i": i } as CSSProperties}>
+            <dt className="text-sm text-on-inverse/70">{m.label}</dt>
             <dd className="mt-1 text-2xl font-semibold tabular-nums">
               {m.count ? (
                 <>
@@ -100,14 +100,14 @@ export default function DoraCard({ metrics, level }: { metrics: DoraMetric[]; le
                 m.value
               )}
             </dd>
-            <dd className="mt-1 font-mono text-xs text-paper/60">{m.note}</dd>
+            <dd className="mt-1 font-mono text-xs text-on-inverse/60">{m.note}</dd>
           </div>
         ))}
       </dl>
       <div className="mt-5 flex items-center justify-between gap-4">
-        <span className="font-mono text-xs text-paper/70">Nível desta execução</span>
+        <span className="font-mono text-xs text-on-inverse/70">Nível desta execução</span>
         <span
-          className="sim-stamp rounded-md border border-paper/60 px-2.5 py-1 font-mono text-sm font-medium"
+          className="sim-stamp rounded-md border border-on-inverse/60 px-2.5 py-1 font-mono text-sm font-medium"
           style={{ "--i": metrics.length } as CSSProperties}
         >
           <span className="text-rust">●</span> {level}

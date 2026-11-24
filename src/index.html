@@ -3,6 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f1ea" />
+    <!-- Tema antes de pintar (sem clarão branco): a escolha guardada ou, se não houver, a do sistema.
+         O botão do cabeçalho (app/components/ThemeToggle.tsx) usa a mesma chave "tema". -->
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("tema"); } catch (e) {}
+        if (t !== "dark" && t !== "light") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+        document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#151412" : "#f4f1ea";
+      })();
+    </script>
     <meta name="description" content="Uma introdução direta a DevOps e Platform Engineering: o ciclo, as práticas e o papel das plataformas internas." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

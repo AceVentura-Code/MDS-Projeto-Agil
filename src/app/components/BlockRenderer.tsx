@@ -6,7 +6,7 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 const calloutTones: Record<"note" | "warning" | "story", string> = {
     note: "rounded-r-lg border-l-4 border-ink bg-paper-2 p-6",
     warning: "rounded-r-lg border-l-4 border-rust bg-paper-2 p-6",
-    story: "rounded-lg bg-ink p-8 text-paper",
+    story: "rounded-lg bg-inverse p-8 text-on-inverse",
 };
 
 function Heading({ children }: { children?: string }) {
@@ -130,7 +130,7 @@ export default function BlockRenderer({ block }: { block: Block }) {
                         )}
                         <pre
                             tabIndex={0}
-                            className="overflow-x-auto bg-ink p-5 font-mono text-sm leading-relaxed text-paper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-rust"
+                            className="overflow-x-auto bg-inverse p-5 font-mono text-sm leading-relaxed text-on-inverse focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-rust"
                         >
               <code>{block.code}</code>
             </pre>

@@ -129,7 +129,7 @@ function ComoFunciona() {
         aria-labelledby="como-funciona-titulo"
         // Clicar fora da janela (no fundo escuro) também fecha.
         onClick={(e) => e.target === dialogRef.current && fechar()}
-        className="m-auto max-h-[85vh] w-[min(40rem,calc(100%-2rem))] overflow-y-auto rounded-lg border border-line bg-paper p-0 text-ink backdrop:bg-ink/40"
+        className="m-auto max-h-[85vh] w-[min(40rem,calc(100%-2rem))] overflow-y-auto rounded-lg border border-line bg-paper p-0 text-ink backdrop:bg-ink/40 dark:backdrop:bg-black/60"
       >
         <div className="p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
