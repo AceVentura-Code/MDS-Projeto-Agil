@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
  
 /* ==========================================================================
  * TYPES
@@ -19,7 +19,7 @@ type Text = string | Record<Variant, string>;
 interface LogLine {
     who: Who;
     text: Text;
-    /** Only logged when the optional step with this id is enabled. */
+    /** Only logged when the step with this id is part of the pipeline. */
     requires?: string;
 }
  
@@ -40,22 +40,35 @@ interface CiJob {
     gitlab: { script: string[]; extra?: string[] };
 }
  
+/** A kind of error the user can introduce in a change, and the step that notices it. */
+interface ErrorKind {
+    id: string;
+    label: string;
+    tip: string;
+    /** Id of the step that catches the error and fails. */
+    caughtBy: string;
+    /** The step only notices the error after the release, when it is already in production. */
+    afterRelease?: boolean;
+    /** Lines logged when the step catches the error. */
+    log: LogLine[];
+    /** Logged when the pipeline releases the change and no step caught the error. */
+    missed?: string;
+}
+ 
 interface PipelineStep {
     /** Unique id. Used to track state and to reference the step from other data. */
     id: string;
     name: string;
+    /** Tooltip text. "{preset}" is replaced by the active preset's label. */
+    tip: string;
     /** Short description. "{preset}" is replaced by the active preset's label. */
     sub: string;
     /** How long the step stays in the "run" state (ms). */
     duration: number;
-    /** Makes the step optional: it only exists in the flow while its toggle is on. */
-    optional?: { label: string };
     /** How the step looks in the example script. Steps without it (e.g. the trigger) get no job. */
     ci?: CiJob;
     /** Lines logged when the step starts. */
     start?: LogLine[];
-    /** If the user ticked "has bug", the step fails and the pipeline stops here. */
-    failOnBug?: { log: LogLine[]; hint: Text };
     /** Marks this step as the one that releases code to users (counts a deploy). */
     releases?: boolean;
     /** Lines logged when the step succeeds. */
@@ -65,18 +78,22 @@ interface PipelineStep {
 interface Preset {
     id: string;
     label: string;
-    /** Ids of the optional steps that make up the ideal flow for this preset. */
+    /** Tooltip shown on the preset dropdown while this preset is selected. */
+    tip: string;
+    /** Ids of the steps of this preset's pipeline, in order. */
     steps: string[];
 }
  
 /* ==========================================================================
- * PIPELINE DATA: edit this section to change the simulation
- * The order of the array is the order of the steps in the flow.
+ * STEP CATALOG: every step that can be part of a pipeline.
+ * The sequence of steps of each preset is defined in PRESETS below, and can be
+ * freely changed by the user in the "Pipeline editável" mode.
  * ========================================================================== */
  
-const PIPELINE: PipelineStep[] = [
+const STEPS: PipelineStep[] = [
     {
         id: "code",
+        tip: "O programador envia o código para o repositório Git com um commit e um push. É isto que dispara o pipeline.",
         name: "Código",
         sub: "commit no Git",
         duration: 700,
@@ -92,6 +109,7 @@ const PIPELINE: PipelineStep[] = [
     },
     {
         id: "quality",
+        tip: "Ferramentas automáticas verificam o estilo e os erros comuns do código antes de correr os testes.",
         name: "Qualidade",
         sub: "análise automática",
         duration: 700,
@@ -100,12 +118,12 @@ const PIPELINE: PipelineStep[] = [
             github: { steps: ["- uses: actions/checkout@v4", "- run: npm ci", "- run: npm run lint"] },
             gitlab: { script: ["npm ci", "npm run lint"] },
         },
-        optional: { label: "Qualidade do código" },
         start: [{ who: "sys", text: "A analisar o código automaticamente…" }],
         success: [{ who: "sys", text: "Análise concluída: o código cumpre as regras de qualidade." }],
     },
     {
         id: "tests",
+        tip: "Corre os testes automáticos. Se algum falhar, a alteração não segue para a publicação.",
         name: "Testes",
         sub: "execução automática",
         duration: 900,
@@ -115,20 +133,11 @@ const PIPELINE: PipelineStep[] = [
             gitlab: { script: ["npm ci", "npm test"] },
         },
         start: [{ who: "sys", text: "A correr os testes automaticamente…" }],
-        failOnBug: {
-            log: [
-                { who: "sys", text: "Um teste falhou. A alteração não é publicada." },
-                {
-                    who: "dev",
-                    text: "Vê o erro logo, antes de chegar aos utilizadores. Desmarca “Esta alteração tem um erro” e faz git push de novo.",
-                },
-            ],
-            hint: "Próximo passo: desmarca o erro e faz git push de novo.",
-        },
         success: [{ who: "sys", text: "Testes concluídos: todos passaram." }],
     },
     {
         id: "iac",
+        tip: "O ambiente é descrito em ficheiros de código versionados e criado sempre da mesma forma, sem passos manuais.",
         name: "Infraestrutura",
         sub: "criação automática",
         duration: 800,
@@ -147,12 +156,12 @@ const PIPELINE: PipelineStep[] = [
                 script: ["terraform init", "terraform apply -auto-approve -var env={env}"],
             },
         },
-        optional: { label: "Infraestrutura como código" },
         start: [{ who: "sys", text: "A criar a infraestrutura automaticamente a partir de código…" }],
         success: [{ who: "ops", text: "Infraestrutura criada a partir de código, sem passos manuais." }],
     },
     {
         id: "deploy",
+        tip: "A alteração chega aos utilizadores automaticamente. Cada publicação conta nas estatísticas.",
         name: "Publicação",
         sub: "entrega automática",
         duration: 800,
@@ -175,6 +184,7 @@ const PIPELINE: PipelineStep[] = [
     },
     {
         id: "monitor",
+        tip: "Recolhe dados de funcionamento do ambiente {preset}. Dev e Ops veem os mesmos dados.",
         name: "Monitorização",
         sub: "dados em {preset}",
         duration: 700,
@@ -183,11 +193,11 @@ const PIPELINE: PipelineStep[] = [
             github: { steps: ["- uses: actions/checkout@v4", "- run: ./scripts/check-metrics.sh {env}"] },
             gitlab: { script: ["./scripts/check-metrics.sh {env}"] },
         },
-        optional: { label: "Monitorização de dados" },
         success: [{ who: "ops", text: "A monitorização mostra tudo normal. Dev e Ops veem os mesmos dados." }],
     },
     {
         id: "notify",
+        tip: "Envia alertas automáticos ao Dev e ao Ops quando há uma publicação ou um problema.",
         name: "Notificações",
         sub: "alertas automáticos",
         duration: 600,
@@ -199,32 +209,57 @@ const PIPELINE: PipelineStep[] = [
             },
             gitlab: { extra: ["when: always"], script: ["./scripts/notify.sh {env}"] },
         },
-        optional: { label: "Notificações de monitorização" },
         start: [{ who: "sys", text: "A enviar os alertas automaticamente…" }],
         success: [{ who: "sys", text: "Notificações enviadas: Dev e Ops conhecem o estado da publicação." }],
     },
 ];
  
 /**
- * Ideal combination of optional steps per preset (one per branch).
- * Selecting a preset turns on exactly these steps. The step checkboxes are locked
- * until the user picks the "custom" preset.
+ * Ideal pipeline (ordered sequence of steps) per preset, one per branch.
+ * Selecting a preset loads its sequence. To change the sequence freely,
+ * the user picks the "Pipeline editável" mode.
  */
 const PRESETS: Preset[] = [
     // Dev: feedback rápido, só a análise do código.
-    { id: "dev", label: "Dev", steps: ["quality"] },
+    {
+        id: "dev",
+        label: "Dev",
+        tip: "Feedback rápido: só a análise de qualidade do código.",
+        steps: ["code", "quality", "tests", "deploy"],
+    },
     // Staging: o mesmo, com um ambiente criado como em produção e monitorizado.
-    { id: "staging", label: "Staging", steps: ["quality", "iac", "monitor"] },
+    {
+        id: "staging",
+        label: "Staging",
+        tip: "Ambiente de testes igual a produção: qualidade, infraestrutura e monitorização.",
+        steps: ["code", "quality", "tests", "iac", "deploy", "monitor"],
+    },
     // Prod: fluxo completo, com alertas automáticos à equipa.
-    { id: "prod", label: "Prod", steps: ["quality", "iac", "monitor", "notify"] },
+    {
+        id: "prod",
+        label: "Prod",
+        tip: "Fluxo completo, com monitorização e alertas automáticos à equipa.",
+        steps: ["code", "quality", "tests", "iac", "deploy", "monitor", "notify"],
+    },
 ];
  
 const DEFAULT_PRESET = "dev";
  
-/** Extra dropdown option that unlocks the step checkboxes. Keeps the current selection. */
-const CUSTOM_PRESET = { id: "custom", label: "Custom" };
+/**
+ * Extra dropdown option that unlocks the pipeline editor. Keeps the current sequence.
+ * `env` replaces the preset name in "{preset}" texts and in the example script.
+ */
+const EDITABLE_PRESET = {
+    id: "editable",
+    label: "Pipeline editável",
+    tip: "Monta o pipeline: adiciona, remove e reordena os passos.",
+    env: "Custom",
+};
  
-const PRESET_OPTIONS = [...PRESETS, CUSTOM_PRESET];
+const PRESET_OPTIONS = [...PRESETS, EDITABLE_PRESET];
+ 
+/** Sequence restored by "Repor predefinição" in the editable mode: all the steps, in catalog order. */
+const EDITABLE_DEFAULT: string[] = STEPS.map((st) => st.id);
  
 /**
  * What happens when the user clicks "Simular falha em produção".
@@ -249,6 +284,76 @@ const PRODUCTION_FAILURE = {
     hint: "Próximo passo: faz git push da correção. Vai contar como retrabalho.",
 };
  
+/** Option of the error dropdown that means "no error". */
+const NO_ERROR = {
+    id: "none",
+    label: "Sem erro",
+    tip: "A alteração não tem erros. Escolhe um tipo de erro para veres que passo o apanha.",
+};
+ 
+/**
+ * Kinds of error available in the "Estado da pipeline" dropdown. Each one fails the step in `caughtBy`.
+ * In the presets, an error can only be chosen when that step is in the pipeline.
+ * In the editable mode every error can be chosen: if the step was removed, the error
+ * reaches the users (see `missed`).
+ */
+const ERRORS: ErrorKind[] = [
+    {
+        id: "style",
+        label: "Erro de estilo no código",
+        tip: "O código não cumpre as regras de estilo. A análise de qualidade apanha-o logo no início.",
+        caughtBy: "quality",
+        log: [
+            { who: "sys", text: "A análise encontrou problemas de estilo. A alteração não segue." },
+            { who: "dev", text: "Corrige o código logo, sem esperar pelos testes." },
+        ],
+        missed: "Sem um passo de Qualidade, os problemas de estilo seguiram para os utilizadores.",
+    },
+    {
+        id: "test",
+        label: "Teste automático falha",
+        tip: "Uma funcionalidade deixou de funcionar. Os testes apanham-no antes da publicação.",
+        caughtBy: "tests",
+        log: [
+            { who: "sys", text: "Um teste falhou. A alteração não é publicada." },
+            { who: "dev", text: "Vê o erro logo, antes de chegar aos utilizadores." },
+        ],
+        missed: "Sem um passo de Testes, o erro não foi apanhado e seguiu para os utilizadores.",
+    },
+    {
+        id: "infra",
+        label: "Configuração de infraestrutura inválida",
+        tip: "Os ficheiros de infraestrutura têm um erro. A criação do ambiente falha antes da publicação.",
+        caughtBy: "iac",
+        log: [
+            { who: "sys", text: "A criação do ambiente falhou: configuração inválida." },
+            { who: "ops", text: "Nada foi alterado em produção. Corrige o ficheiro de infraestrutura e volta a tentar." },
+        ],
+        missed: "Sem um passo de Infraestrutura, a configuração inválida não foi validada e seguiu para produção.",
+    },
+    {
+        id: "deploy",
+        label: "Falha na publicação",
+        tip: "O serviço não arranca depois de publicado. O passo de Publicação deteta-o e falha.",
+        caughtBy: "deploy",
+        log: [
+            { who: "sys", text: "A publicação falhou: o serviço não arrancou." },
+            { who: "ops", text: "A versão anterior continua ativa. Vê os registos e prepara a correção." },
+        ],
+    },
+    {
+        id: "production",
+        label: "Erro só visível em produção",
+        tip: "Passa em todos os passos anteriores. Só a monitorização o deteta, já com utilizadores afetados.",
+        caughtBy: "monitor",
+        afterRelease: true,
+        log: PRODUCTION_FAILURE.log,
+        missed: "Sem Monitorização, ninguém reparou no erro e os utilizadores continuam afetados.",
+    },
+];
+ 
+const ERROR_OPTIONS = [NO_ERROR, ...ERRORS];
+ 
 /** Texts shown outside the pipeline steps. */
 const MESSAGES = {
     ready: "Pronto. Faz o primeiro git push.",
@@ -257,11 +362,40 @@ const MESSAGES = {
         change: "Próximo passo: clica em “Simular falha em produção”.",
         fix: "Repara: as correções não planeadas e a taxa de retrabalho subiram. Faz mais git push e vê a taxa descer.",
     } as Record<Variant, string>,
-    hintNoMonitor: "Sem Monitorização ninguém vê falhas em produção. Ativa esse passo (preset Custom) para simular uma falha.",
-    optionalLegend: "Passos opcionais",
+    hintNoMonitor:
+        "Sem Monitorização ninguém vê falhas em produção. Adiciona esse passo no Pipeline editável para simular uma falha.",
+    hintNoRelease:
+        "Sem um passo de Publicação, o código não chega aos utilizadores. Adiciona-o no Pipeline editável.",
+    errorLabel: "Estado da pipeline",
+    errorNeeds: (stepName: string) => `precisa de ${stepName}`,
+    hintFixError: "Próximo passo: escolhe “Sem erro” e faz git push de novo.",
+    editorReset: "Repor predefinição",
+    scriptEmpty: "O pipeline não tem passos com jobs. Adiciona passos no Pipeline editável.",
+    editorLegend: "Passos do pipeline",
+    editorEmpty: "O pipeline está vazio. Adiciona um passo.",
+    editorAdd: "Adicionar",
+    moveLeft: (name: string) => `Mover ${name} para a esquerda`,
+    moveRight: (name: string) => `Mover ${name} para a direita`,
+    remove: (name: string) => `Remover ${name}`,
     viewGroup: "Vista do exemplo",
     scriptTrigger: "Código: um push nesta branch dispara o pipeline",
     switchTo: "Ver em",
+    stepModeLabel: "Passo a passo",
+    nextLabel: "Próximo passo",
+    hintStepWait: (name: string, n: number, total: number) =>
+        `${name} (${n}/${total}): a correr. Clica em “Próximo passo” para a concluir.`,
+    tips: {
+        push: "Simula o envio de código para o repositório. É isto que dispara o pipeline.",
+        editorReset: "Volta à sequência predefinida do pipeline editável: todos os passos, pela ordem do catálogo.",
+        stepMode: "O pipeline avança um passo de cada vez, quando clicas em “Próximo passo”, em vez de correr sozinho.",
+        next: "Conclui o passo atual e avança para o seguinte.",
+        nextIdle: "Faz git push para começar. Depois podes avançar um passo de cada vez.",
+        simulate: "Simula um problema em produção detetado pela monitorização. A correção conta como retrabalho.",
+        simulateOff: "Disponível depois de uma execução que inclua os passos Publicação e Monitorização.",
+        reset: "Volta ao início: limpa o registo e as estatísticas. Mantém o preset e os passos.",
+        provider: "Alterna entre a sintaxe do GitHub Actions e a do GitLab CI.",
+        pushEmpty: "O pipeline está vazio. Adiciona pelo menos um passo.",
+    },
     presetLabel: "preset",
 };
  
@@ -289,13 +423,13 @@ const FOCUS =
 const BTN_PRIMARY = `border border-ink bg-ink px-4 py-2 font-mono text-xs text-paper transition hover:border-rust hover:bg-rust disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-ink disabled:hover:bg-ink ${FOCUS}`;
 const BTN_GHOST = `border border-line px-4 py-2 font-mono text-xs text-ink transition hover:border-rust hover:text-rust disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink ${FOCUS}`;
  
+const EDIT_BTN = `border-l border-line px-2 py-1 text-ink-soft transition hover:text-rust disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-ink-soft ${FOCUS}`;
+ 
 const SELECT = `border border-line bg-paper px-3 py-2 font-mono text-xs text-ink transition hover:border-rust disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line ${FOCUS}`;
  
-const OPTIONAL_STEPS = PIPELINE.filter((s) => s.optional);
- 
-const VIEWS: { id: View; label: string }[] = [
-    { id: "log", label: "Registo de atividade" },
-    { id: "script", label: "Script Exemplo" },
+const VIEWS: { id: View; label: string; tip: string }[] = [
+    { id: "log", label: "Registo", tip: "Mostra o que acontece em cada passo e quem o faz." },
+    { id: "script", label: "Script", tip: "Mostra um exemplo do ficheiro de pipeline com os passos ativos." },
 ];
  
 const PROVIDERS: Record<Provider, { label: string; file: string }> = {
@@ -318,25 +452,50 @@ function resolveText(text: Text, variant: Variant): string {
     return typeof text === "string" ? text : text[variant];
 }
  
-/** Required steps are always active; optional ones only when toggled on. */
-function isActive(step: PipelineStep, enabled: Record<string, boolean>) {
-    return !step.optional || Boolean(enabled[step.id]);
+/** Label and tooltip of a preset, falling back to the editable mode for anything that is not a known preset. */
+function presetOf(presetId: string): { label: string; tip: string } {
+    return PRESET_OPTIONS.find((p) => p.id === presetId) ?? EDITABLE_PRESET;
 }
  
-/** Label of a preset, falling back to "Custom" for anything that is not a known preset. */
-function presetLabelOf(presetId: string): string {
-    return (PRESET_OPTIONS.find((p) => p.id === presetId) ?? CUSTOM_PRESET).label;
-}
- 
-/** Builds the "enabled" map for a preset's ideal combination of steps. */
-function presetFor(presetId: string): Record<string, boolean> {
+/** Environment name used in "{preset}" texts and as the branch in the script, with "Custom" as fallback. */
+function envOf(presetId: string): { label: string; branch: string } {
     const preset = PRESETS.find((p) => p.id === presetId);
-    return Object.fromEntries((preset?.steps ?? []).map((id) => [id, true]));
+    return preset
+        ? { label: preset.label, branch: preset.id }
+        : { label: EDITABLE_PRESET.env, branch: EDITABLE_PRESET.env.toLowerCase() };
+}
+ 
+/** Replaces the "{preset}" placeholder used in step texts. */
+function fill(text: string, presetLabel: string): string {
+    return text.replaceAll("{preset}", presetLabel);
+}
+ 
+/** Error kind with this id, or undefined for "no error". */
+function errorOf(errorId: string): ErrorKind | undefined {
+    return ERRORS.find((e) => e.id === errorId);
+}
+ 
+/** Name of a step of the catalog. */
+function stepNameOf(stepId: string): string {
+    return STEPS.find((st) => st.id === stepId)?.name ?? stepId;
+}
+ 
+/** Ordered step ids of a preset's pipeline. */
+function sequenceFor(presetId: string): string[] {
+    return [...(PRESETS.find((p) => p.id === presetId)?.steps ?? [])];
+}
+ 
+/** Turns a sequence of step ids into the steps of the catalog (unknown ids are skipped). */
+function stepsFromIds(ids: string[]): PipelineStep[] {
+    return ids
+        .map((id) => STEPS.find((st) => st.id === id))
+        .filter((st): st is PipelineStep => Boolean(st));
 }
  
 /** Example script for the active steps, in the syntax of the chosen provider. */
 function buildScript(provider: Provider, steps: PipelineStep[], env: string): string {
     const jobs = steps.filter((st) => st.ci);
+    if (jobs.length === 0) return `# ${MESSAGES.scriptTrigger}\n# ${MESSAGES.scriptEmpty}`;
     const out: string[] = [`# ${MESSAGES.scriptTrigger}`];
  
     if (provider === "github") {
@@ -378,6 +537,32 @@ function buildScript(provider: Provider, steps: PipelineStep[], env: string): st
 /* ==========================================================================
  * PRESENTATION COMPONENTS
  * ========================================================================== */
+ 
+interface TipProps {
+    text: string;
+    /** Tailwind position classes of the tooltip box, relative to the item. */
+    pos?: string;
+    /** Wraps the item in a block element (e.g. grid cards) instead of an inline one. */
+    block?: boolean;
+    className?: string;
+    children: ReactNode;
+}
+ 
+/** Shows a fully opaque tooltip below the item on mouse hover and on keyboard focus. */
+function Tip({ text, pos = "left-0", block = false, className = "", children }: TipProps) {
+    const Wrapper = block ? "div" : "span";
+    return (
+        <Wrapper className={`group relative ${block ? "block" : "inline-flex"} ${className}`}>
+            {children}
+            <span
+                role="tooltip"
+                className={`pointer-events-none invisible absolute top-full z-50 mt-2 w-60 max-w-[80vw] border border-ink bg-ink px-3 py-2 font-mono text-xs font-normal normal-case leading-relaxed text-paper shadow-lg group-focus-within:visible group-hover:visible ${pos}`}
+            >
+                {text}
+            </span>
+        </Wrapper>
+    );
+}
  
 interface StatProps {
     label: string;
@@ -422,7 +607,7 @@ function StageCard({ index, name, sub, state }: StageCardProps) {
     const st = STATE[state];
     return (
         <div
-            className={`flex min-h-28 flex-col justify-between border border-t-4 border-line p-4 transition-colors duration-300 motion-reduce:transition-none ${st.box}`}
+            className={`flex h-full min-h-28 flex-col justify-between border border-t-4 border-line p-4 transition-colors duration-300 motion-reduce:transition-none ${st.box}`}
         >
             <div className="flex items-start justify-between gap-2 font-mono text-xs">
                 <span className="text-ink-soft">{String(index + 1).padStart(2, "0")}</span>
@@ -453,19 +638,20 @@ function ViewTabs({ view, onChange }: ViewTabsProps) {
     return (
         <div className="flex" role="group" aria-label={MESSAGES.viewGroup}>
             {VIEWS.map((v, i) => (
-                <button
-                    key={v.id}
-                    type="button"
-                    aria-pressed={view === v.id}
-                    onClick={() => onChange(v.id)}
-                    className={`border px-4 py-2 font-mono text-xs transition ${i > 0 ? "-ml-px" : ""} ${
-                        view === v.id
-                            ? "border-ink bg-ink text-paper"
-                            : "border-line text-ink hover:border-rust hover:text-rust"
-                    } ${FOCUS}`}
-                >
-                    {v.label}
-                </button>
+                <Tip key={v.id} text={v.tip} className={i > 0 ? "-ml-px" : ""}>
+                    <button
+                        type="button"
+                        aria-pressed={view === v.id}
+                        onClick={() => onChange(v.id)}
+                        className={`border px-4 py-2 font-mono text-xs transition ${
+                            view === v.id
+                                ? "border-ink bg-ink text-paper"
+                                : "border-line text-ink hover:border-rust hover:text-rust"
+                        } ${FOCUS}`}
+                    >
+                        {v.label}
+                    </button>
+                </Tip>
             ))}
         </div>
     );
@@ -499,32 +685,92 @@ function LogList({ entries }: { entries: LogEntry[] }) {
     );
 }
  
-interface OptionalTogglesProps {
-    enabled: Record<string, boolean>;
+interface PipelineEditorProps {
+    steps: PipelineStep[];
     disabled: boolean;
-    onToggle: (id: string, on: boolean) => void;
+    presetLabel: string;
+    onMove: (index: number, direction: -1 | 1) => void;
+    onRemove: (id: string) => void;
+    onAdd: (id: string) => void;
+    /** True when the sequence is already the default one. */
+    isDefault: boolean;
+    onReset: () => void;
 }
  
-function OptionalToggles({ enabled, disabled, onToggle }: OptionalTogglesProps) {
-    if (OPTIONAL_STEPS.length === 0) return null;
+/** Lets the user reorder, remove and add steps of the pipeline. */
+function PipelineEditor({ steps, disabled, presetLabel, onMove, onRemove, onAdd, isDefault, onReset }: PipelineEditorProps) {
+    const available = STEPS.filter((st) => !steps.some((a) => a.id === st.id));
     return (
-        <fieldset className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-0 p-0">
-            <legend className="sr-only">{MESSAGES.optionalLegend}</legend>
-            <span aria-hidden className="font-mono text-xs text-rust">
-                {MESSAGES.optionalLegend}
-            </span>
-            {OPTIONAL_STEPS.map((s) => (
-                <label key={s.id} className="flex items-center gap-2 px-1 font-mono text-xs text-ink-soft">
-                    <input
-                        type="checkbox"
-                        className={`h-4 w-4 accent-rust ${FOCUS}`}
-                        checked={Boolean(enabled[s.id])}
-                        disabled={disabled}
-                        onChange={(e) => onToggle(s.id, e.target.checked)}
-                    />
-                    {s.optional?.label}
-                </label>
-            ))}
+        <fieldset className="mt-4 border-0 p-0">
+            <legend className="sr-only">{MESSAGES.editorLegend}</legend>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <p aria-hidden className="font-mono text-xs text-rust">
+                    {MESSAGES.editorLegend}
+                </p>
+                <Tip pos="right-0" text={MESSAGES.tips.editorReset}>
+                    <button type="button" className={BTN_GHOST} disabled={disabled || isDefault} onClick={onReset}>
+                        {MESSAGES.editorReset}
+                    </button>
+                </Tip>
+            </div>
+ 
+            {steps.length === 0 ? (
+                <p className="mt-2 font-mono text-xs text-ink-soft">{MESSAGES.editorEmpty}</p>
+            ) : (
+                <ol className="mt-2 flex flex-wrap items-center gap-2">
+                    {steps.map((st, i) => (
+                        <li key={st.id}>
+                            <Tip text={fill(st.tip, presetLabel)}>
+                                <span className="flex items-center border border-line font-mono text-xs text-ink">
+                                    <span className="px-2 py-1">
+                                        {String(i + 1).padStart(2, "0")} {st.name}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className={EDIT_BTN}
+                                        disabled={disabled || i === 0}
+                                        aria-label={MESSAGES.moveLeft(st.name)}
+                                        onClick={() => onMove(i, -1)}
+                                    >
+                                        <span aria-hidden>←</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={EDIT_BTN}
+                                        disabled={disabled || i === steps.length - 1}
+                                        aria-label={MESSAGES.moveRight(st.name)}
+                                        onClick={() => onMove(i, 1)}
+                                    >
+                                        <span aria-hidden>→</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={EDIT_BTN}
+                                        disabled={disabled}
+                                        aria-label={MESSAGES.remove(st.name)}
+                                        onClick={() => onRemove(st.id)}
+                                    >
+                                        <span aria-hidden>✕</span>
+                                    </button>
+                                </span>
+                            </Tip>
+                        </li>
+                    ))}
+                </ol>
+            )}
+ 
+            {available.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs text-ink-soft">{MESSAGES.editorAdd}</span>
+                    {available.map((st) => (
+                        <Tip key={st.id} text={fill(st.tip, presetLabel)}>
+                            <button type="button" className={BTN_GHOST} disabled={disabled} onClick={() => onAdd(st.id)}>
+                                + {st.name}
+                            </button>
+                        </Tip>
+                    ))}
+                </div>
+            )}
         </fieldset>
     );
 }
@@ -534,10 +780,12 @@ function OptionalToggles({ enabled, disabled, onToggle }: OptionalTogglesProps) 
  * ========================================================================== */
  
 export default function ExemploIterativo() {
-    // Stage states are keyed by step id, so toggling optional steps never shifts them.
+    // Stage states are keyed by step id, so editing the pipeline never shifts them.
     const [stages, setStages] = useState<Record<string, StageState>>({});
     const [preset, setPreset] = useState(DEFAULT_PRESET);
-    const [enabled, setEnabled] = useState<Record<string, boolean>>(() => presetFor(DEFAULT_PRESET));
+    const [sequence, setSequence] = useState<string[]>(() => sequenceFor(DEFAULT_PRESET));
+    const [stepMode, setStepMode] = useState(false);
+    const [waiting, setWaiting] = useState(false);
     const [view, setView] = useState<View>("log");
     const [provider, setProvider] = useState<Provider>("github");
     const [log, setLog] = useState<LogEntry[]>([{ id: 0, who: "sys", text: MESSAGES.ready }]);
@@ -547,7 +795,7 @@ export default function ExemploIterativo() {
     const [rework, setRework] = useState(0);
  
     const [pendingFix, setPendingFix] = useState(false);
-    const [hasBug, setHasBug] = useState(false);
+    const [errorId, setErrorId] = useState(NO_ERROR.id);
     const [running, setRunning] = useState(false);
     const [canSimulate, setCanSimulate] = useState(false);
     const [started, setStarted] = useState(false);
@@ -555,16 +803,28 @@ export default function ExemploIterativo() {
     const alive = useRef(true);
     const runId = useRef(0);
     const nextId = useRef(1);
+    // Resolver of the promise a run is waiting on in step-by-step mode.
+    const advance = useRef<(() => void) | null>(null);
  
     useEffect(() => {
         alive.current = true;
         return () => {
             alive.current = false;
+            advance.current?.();
         };
     }, []);
  
-    const activeSteps = PIPELINE.filter((s) => isActive(s, enabled));
-    const presetLabel = presetLabelOf(preset);
+    const activeSteps = stepsFromIds(sequence);
+    const { tip: presetTip } = presetOf(preset);
+    const env = envOf(preset);
+    const presetLabel = env.label;
+    const canPush = activeSteps.length > 0;
+    const errorTip = (errorOf(errorId) ?? NO_ERROR).tip;
+    // Presets only allow errors whose step is in the pipeline; the editable mode allows all of them.
+    const errorAllowed = (er: ErrorKind) =>
+        preset === EDITABLE_PRESET.id || activeSteps.some((st) => st.id === er.caughtBy);
+    const isDefaultSequence =
+        sequence.length === EDITABLE_DEFAULT.length && sequence.every((id, i) => id === EDITABLE_DEFAULT[i]);
  
     /* ---- state helpers ---- */
  
@@ -572,17 +832,38 @@ export default function ExemploIterativo() {
  
     const addLog = (lines: LogLine[] | undefined, variant: Variant = "change") =>
         lines
-            ?.filter((l) => !l.requires || enabled[l.requires])
+            ?.filter((l) => !l.requires || sequence.includes(l.requires))
             .forEach(({ who, text }) =>
                 setLog((l) => [{ id: nextId.current++, who, text: resolveText(text, variant) }, ...l])
             );
  
-    const toggleStep = (id: string, on: boolean) => setEnabled((prev) => ({ ...prev, [id]: on }));
+    const moveStep = (index: number, direction: -1 | 1) =>
+        setSequence((seq) => {
+            const target = index + direction;
+            if (target < 0 || target >= seq.length) return seq;
+            const next = [...seq];
+            [next[index], next[target]] = [next[target], next[index]];
+            return next;
+        });
+ 
+    const removeStep = (id: string) => setSequence((seq) => seq.filter((x) => x !== id));
+ 
+    const addStep = (id: string) => setSequence((seq) => [...seq, id]);
+ 
+    const resetSequence = () => setSequence([...EDITABLE_DEFAULT]);
+ 
+    const nextStep = () => advance.current?.();
  
     const selectPreset = (id: string) => {
         setPreset(id);
-        // "custom" keeps the current steps so the user can start editing from them.
-        if (id !== CUSTOM_PRESET.id) setEnabled(presetFor(id));
+        // The editable mode keeps the current sequence so the user can start editing from it.
+        if (id === EDITABLE_PRESET.id) return;
+ 
+        const next = sequenceFor(id);
+        setSequence(next);
+        // A chosen error that the new preset cannot catch is no longer allowed.
+        const chosen = errorOf(errorId);
+        if (chosen && !next.includes(chosen.caughtBy)) setErrorId(NO_ERROR.id);
     };
  
     /* ---- actions ---- */
@@ -592,12 +873,25 @@ export default function ExemploIterativo() {
  
         const myRun = ++runId.current;
         const variant: Variant = pendingFix ? "fix" : "change";
-        const withBug = hasBug;
+        const error = errorOf(errorId);
         const steps = activeSteps; // snapshot: the flow is fixed for the whole run
  
-        // Waits and tells us whether this run is still the current one.
-        const wait = async (ms: number) => {
-            await sleep(ms);
+        const stepByStep = stepMode;
+ 
+        // Lets step i "run": a timer in automatic mode, the "Próximo passo" button in step-by-step mode.
+        // Tells us whether this run is still the current one afterwards.
+        const pause = async (i: number, ms: number) => {
+            if (stepByStep) {
+                setHint(MESSAGES.hintStepWait(steps[i].name, i + 1, steps.length));
+                setWaiting(true);
+                await new Promise<void>((resolve) => {
+                    advance.current = resolve;
+                });
+                advance.current = null;
+                setWaiting(false);
+            } else {
+                await sleep(ms);
+            }
             return alive.current && runId.current === myRun;
         };
  
@@ -607,20 +901,32 @@ export default function ExemploIterativo() {
         setStages({});
         setLog([]);
  
-        for (const step of steps) {
+        let releasedSoFar = false;
+ 
+        for (let i = 0; i < steps.length; i++) {
+            const step = steps[i];
             mark(step.id, "run");
             addLog(step.start, variant);
-            if (!(await wait(step.duration))) return;
+            if (!(await pause(i, step.duration))) return;
  
-            if (step.failOnBug && withBug) {
+            // An error that only shows in production is noticed only after a release.
+            if (error && error.caughtBy === step.id && (!error.afterRelease || releasedSoFar)) {
                 mark(step.id, "fail");
-                addLog(step.failOnBug.log, variant);
-                setHint(resolveText(step.failOnBug.hint, variant));
+                addLog(error.log, variant);
+                if (error.afterRelease) {
+                    // Same as "Simular falha em produção": the fix is the next push, and the cause is gone.
+                    setPendingFix(true);
+                    setErrorId(NO_ERROR.id);
+                    setHint(PRODUCTION_FAILURE.hint);
+                } else {
+                    setHint(MESSAGES.hintFixError);
+                }
                 setRunning(false);
                 return;
             }
  
             if (step.releases) {
+                releasedSoFar = true;
                 setDeploys((d) => d + 1);
                 if (variant === "fix") {
                     setRework((r) => r + 1);
@@ -632,10 +938,20 @@ export default function ExemploIterativo() {
             addLog(step.success, variant);
         }
  
-        const canFail = steps.some((s) => s.id === PRODUCTION_FAILURE.stage);
-        setHint(variant === "change" && !canFail ? MESSAGES.hintNoMonitor : MESSAGES.hintAfterRun[variant]);
+        const released = steps.some((s) => s.releases);
+        const monitored = steps.some((s) => s.id === PRODUCTION_FAILURE.stage);
+ 
+        // Reaching the end with an error means no step caught it, so it reached the users.
+        if (released && error?.missed) {
+            addLog([{ who: "sys", text: error.missed }], variant);
+        }
+ 
+        if (!released) setHint(MESSAGES.hintNoRelease);
+        else if (variant === "change" && !monitored) setHint(MESSAGES.hintNoMonitor);
+        else setHint(MESSAGES.hintAfterRun[variant]);
+ 
         setRunning(false);
-        setCanSimulate(canFail);
+        setCanSimulate(released && monitored);
     }
  
     function simulateFailure() {
@@ -646,9 +962,11 @@ export default function ExemploIterativo() {
         setHint(PRODUCTION_FAILURE.hint);
     }
  
-    // The preset and the optional-step toggles are configuration, so "Recomeçar" keeps them.
+    // The preset and the pipeline steps are configuration, so "Recomeçar" keeps them.
     function reset() {
         runId.current++;
+        advance.current?.(); // releases a run that is waiting for "Próximo passo"
+        setWaiting(false);
         setStages({});
         setLog([{ id: nextId.current++, who: "sys", text: MESSAGES.ready }]);
         setHint(MESSAGES.hintStart);
@@ -656,7 +974,7 @@ export default function ExemploIterativo() {
         setRework(0);
         setPendingFix(false);
         setRunning(false);
-        setHasBug(false);
+        setErrorId(NO_ERROR.id);
         setCanSimulate(false);
         setStarted(false);
     }
@@ -664,7 +982,7 @@ export default function ExemploIterativo() {
     /* ---- derived values ---- */
  
     const otherProvider: Provider = provider === "github" ? "gitlab" : "github";
-    const script = buildScript(provider, activeSteps, preset);
+    const script = buildScript(provider, activeSteps, env.branch);
     const rate = deploys ? Math.round((rework / deploys) * 100) : null;
  
     /* ---- render ---- */
@@ -679,56 +997,113 @@ export default function ExemploIterativo() {
                 <div className="mt-8 flex flex-wrap items-center gap-3">
                     <label className="flex items-center gap-2 font-mono text-xs text-ink-soft">
                         {MESSAGES.presetLabel}
-                        <select
-                            className={SELECT}
-                            value={preset}
-                            disabled={running}
-                            onChange={(e) => selectPreset(e.target.value)}
-                        >
-                            {PRESET_OPTIONS.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                    {p.label}
-                                </option>
-                            ))}
-                        </select>
+                        <Tip text={presetTip}>
+                            <select
+                                className={SELECT}
+                                value={preset}
+                                disabled={running}
+                                onChange={(e) => selectPreset(e.target.value)}
+                            >
+                                {PRESET_OPTIONS.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </Tip>
                     </label>
-                    <button type="button" className={BTN_PRIMARY} onClick={push} disabled={running}>
-                        <span aria-hidden>$ </span>git push
-                    </button>
-                    <label className="flex items-center gap-2 px-1 font-mono text-xs text-ink-soft">
-                        <input
-                            type="checkbox"
-                            className={`h-4 w-4 accent-rust ${FOCUS}`}
-                            checked={hasBug}
-                            disabled={running}
-                            onChange={(e) => setHasBug(e.target.checked)}
-                        />
-                        Esta alteração tem um erro
+                    <Tip text={canPush ? MESSAGES.tips.push : MESSAGES.tips.pushEmpty}>
+                        <button type="button" className={BTN_PRIMARY} onClick={push} disabled={running || !canPush}>
+                            <span aria-hidden>$ </span>git push
+                        </button>
+                    </Tip>
+                    {stepMode && (
+                        <Tip text={waiting ? MESSAGES.tips.next : MESSAGES.tips.nextIdle}>
+                            <button type="button" className={BTN_GHOST} onClick={nextStep} disabled={!waiting}>
+                                {MESSAGES.nextLabel}
+                            </button>
+                        </Tip>
+                    )}
+                    <label className="flex items-center gap-2 font-mono text-xs text-ink-soft">
+                        {MESSAGES.errorLabel}
+                        <Tip text={errorTip}>
+                            <select
+                                className={SELECT}
+                                value={errorId}
+                                disabled={running}
+                                onChange={(e) => setErrorId(e.target.value)}
+                            >
+                                {ERROR_OPTIONS.map((er) => {
+                                    const kind = errorOf(er.id);
+                                    const allowed = !kind || errorAllowed(kind);
+                                    return (
+                                        <option key={er.id} value={er.id} disabled={!allowed}>
+                                            {allowed
+                                                ? er.label
+                                                : `${er.label} (${MESSAGES.errorNeeds(stepNameOf(kind.caughtBy))})`}
+                                        </option>
+                                    );
+                                })}
+                            </select>
+                        </Tip>
                     </label>
+                    <Tip text={MESSAGES.tips.stepMode}>
+                        <label className="flex items-center gap-2 px-1 font-mono text-xs text-ink-soft">
+                            <input
+                                type="checkbox"
+                                className={`h-4 w-4 accent-rust ${FOCUS}`}
+                                checked={stepMode}
+                                disabled={running}
+                                onChange={(e) => setStepMode(e.target.checked)}
+                            />
+                            {MESSAGES.stepModeLabel}
+                        </label>
+                    </Tip>
                     <span className="flex-1" />
-                    <button type="button" className={BTN_GHOST} onClick={simulateFailure} disabled={!canSimulate}>
-                        Simular falha em produção
-                    </button>
-                    <button type="button" className={BTN_GHOST} onClick={reset}>
-                        Recomeçar
-                    </button>
+                    <Tip pos="right-0" text={canSimulate ? MESSAGES.tips.simulate : MESSAGES.tips.simulateOff}>
+                        <button type="button" className={BTN_GHOST} onClick={simulateFailure} disabled={!canSimulate}>
+                            Simular falha em produção
+                        </button>
+                    </Tip>
+                    <Tip pos="right-0" text={MESSAGES.tips.reset}>
+                        <button type="button" className={BTN_GHOST} onClick={reset}>
+                            Recomeçar
+                        </button>
+                    </Tip>
                 </div>
  
-                <OptionalToggles
-                    enabled={enabled}
-                    disabled={running || preset !== CUSTOM_PRESET.id}
-                    onToggle={toggleStep}
-                />
+                {preset === EDITABLE_PRESET.id && (
+                    <PipelineEditor
+                        steps={activeSteps}
+                        disabled={running}
+                        presetLabel={presetLabel}
+                        onMove={moveStep}
+                        onRemove={removeStep}
+                        onAdd={addStep}
+                        isDefault={isDefaultSequence}
+                        onReset={resetSequence}
+                    />
+                )}
  
                 <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Fases do pipeline">
                     {activeSteps.map((step, i) => (
-                        <StageCard
+                        <Tip
                             key={step.id}
-                            index={i}
-                            name={step.name}
-                            sub={step.sub.replace("{preset}", presetLabel)}
-                            state={stages[step.id] ?? "idle"}
-                        />
+                            block
+                            className="h-full"
+                            text={fill(step.tip, presetLabel)}
+                            // Keeps the tooltip inside the grid: 2 columns on mobile, 4 from "sm" up.
+                            pos={`${i % 2 === 1 ? "right-0" : "left-0"} ${
+                                i % 4 >= 2 ? "sm:left-auto sm:right-0" : "sm:left-0 sm:right-auto"
+                            }`}
+                        >
+                            <StageCard
+                                index={i}
+                                name={step.name}
+                                sub={fill(step.sub, presetLabel)}
+                                state={stages[step.id] ?? "idle"}
+                            />
+                        </Tip>
                     ))}
                 </div>
  
@@ -737,13 +1112,15 @@ export default function ExemploIterativo() {
                     {view === "script" && (
                         <>
                             <span className="flex-1" />
-                            <button
-                                type="button"
-                                className={BTN_GHOST}
-                                onClick={() => setProvider(otherProvider)}
-                            >
-                                {MESSAGES.switchTo} {PROVIDERS[otherProvider].label}
-                            </button>
+                            <Tip pos="right-0" text={MESSAGES.tips.provider}>
+                                <button
+                                    type="button"
+                                    className={BTN_GHOST}
+                                    onClick={() => setProvider(otherProvider)}
+                                >
+                                    {MESSAGES.switchTo} {PROVIDERS[otherProvider].label}
+                                </button>
+                            </Tip>
                         </>
                     )}
                 </div>
