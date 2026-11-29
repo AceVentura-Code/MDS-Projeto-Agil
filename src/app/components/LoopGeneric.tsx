@@ -130,7 +130,7 @@ export default function LoopGeneric({
                                     cx={node.x}
                                     cy={node.y}
                                     r={on ? 11 : 7}
-                                    className="transition-all duration-300"
+                                    className="transition-[r,fill] duration-[var(--dur-base)] ease-[var(--ease-out)] motion-reduce:transition-none"
                                     fill={
                                         on
                                             ? "var(--color-rust)"
@@ -188,7 +188,7 @@ export default function LoopGeneric({
                         onClick={() =>
                             setActive((active + items.length - 1) % items.length)
                         }
-                        className="rounded-md border border-ink px-3 py-1.5 font-mono text-xs transition hover:bg-ink hover:text-paper active:scale-95"
+                        className="rounded-md border border-ink px-3 py-1.5 font-mono text-xs press hover:bg-ink hover:text-paper"
                         aria-label="Previous stage"
                     >
                         ←
@@ -196,7 +196,7 @@ export default function LoopGeneric({
 
                     <button
                         onClick={() => setActive((active + 1) % items.length)}
-                        className="rounded-md border border-ink px-3 py-1.5 font-mono text-xs transition hover:bg-ink hover:text-paper active:scale-95"
+                        className="rounded-md border border-ink px-3 py-1.5 font-mono text-xs press hover:bg-ink hover:text-paper"
                         aria-label="Next stage"
                     >
                         →

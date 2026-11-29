@@ -103,7 +103,7 @@ export default function Timeline() {
                     isActive ? "border-rust bg-rust" : "border-line bg-paper group-hover:border-rust"
                   }`}
                 />
-                <span className={`font-mono text-sm ${isActive ? "font-medium text-rust" : "text-ink-soft group-hover:text-ink"}`}>
+                <span className={`font-mono text-sm transition-colors ${isActive ? "font-medium text-rust" : "text-ink-soft group-hover:text-ink"}`}>
                   {e.year}
                 </span>
               </button>
@@ -114,9 +114,10 @@ export default function Timeline() {
 
       <div
         id="timeline-panel"
+        key={active}
         role="tabpanel"
         aria-labelledby={`timeline-tab-${active}`}
-        className="mt-8 rounded-lg border border-line p-6 md:p-8"
+        className="rise mt-8 rounded-lg border border-line p-6 md:p-8"
       >
         <p className="font-mono text-xs text-ink-soft">
           {event.year} · {active + 1} / {events.length}
@@ -131,7 +132,7 @@ export default function Timeline() {
             onClick={() => select(active - 1)}
             disabled={active === 0}
             aria-label="Marco anterior"
-            className="rounded-md border border-line px-3 py-1.5 font-mono text-sm transition hover:border-rust disabled:opacity-40 disabled:hover:border-line"
+            className="rounded-md border border-line px-3 py-1.5 font-mono text-sm press hover:border-rust disabled:opacity-40 disabled:hover:border-line"
           >
             ←
           </button>
@@ -140,7 +141,7 @@ export default function Timeline() {
             onClick={() => select(active + 1)}
             disabled={active === last}
             aria-label="Marco seguinte"
-            className="rounded-md border border-line px-3 py-1.5 font-mono text-sm transition hover:border-rust disabled:opacity-40 disabled:hover:border-line"
+            className="rounded-md border border-line px-3 py-1.5 font-mono text-sm press hover:border-rust disabled:opacity-40 disabled:hover:border-line"
           >
             →
           </button>

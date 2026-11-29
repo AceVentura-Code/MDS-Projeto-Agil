@@ -7,6 +7,7 @@ import { exitFade, exitLeft, exitUp, shake, useMotion, type Step } from "./motio
 import { pickScenarios, stages } from "./cenarios";
 import { calcularPontuacao, formatarPontos, pontuacaoMaxima, REGRAS, type PontosFase, type RegistoFase } from "./pontuacao";
 import { submitScore } from "./supabase";
+import {Link} from "@tanstack/react-router";
 
 type Phase = "start" | "question" | "incident" | "report";
 
@@ -217,10 +218,6 @@ type Props = {
   /** Numa página própria o título é o h1 da página e a secção não tem linha por cima. */
   standalone?: boolean;
 };
-
-// As métricas DORA estão na página /platform e as práticas na página /devops.
-const doraHref = "/platform#dora";
-const praticasHref = "/devops#praticas";
 
 export default function Simulacao({ index = "Simulação", standalone = false }: Props) {
   const [nome, setNome] = useState("");
@@ -537,12 +534,12 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
                 Iniciar deploy →
               </button>
               <ComoFunciona />
-              <a href={doraHref} className={textLink}>
+              <Link to="/platform" hash="dora" className={textLink}>
                 Rever as métricas DORA{" "}
                 <span aria-hidden className={linkArrow}>
                 →
               </span>
-              </a>
+              </Link>
             </div>
             <div className="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-2 border-t border-line/60 pt-8 font-mono text-xs text-ink-soft">
               {[`commit ${nextCommit} → main`, `${stages.length} fases · ${REGRAS.tempoLimite / 1000} s por pergunta`, "pontuação e métricas DORA no fim"].map((t) => (
@@ -754,9 +751,9 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
                     <span>
                       <span className="text-moss">✓</span> Pontuação enviada.
                     </span>
-                    <a href="/leaderboard" className={textLink}>Ver leaderboard{" "}
+                    <Link to="/leaderboard" className={textLink}>Ver leaderboard{" "}
                       <span aria-hidden className={linkArrow}>→</span>
-                    </a>
+                    </Link>
                   </p>
               ) : (
                   <div className="mt-3 flex flex-wrap items-center gap-4">
@@ -809,12 +806,12 @@ export default function Simulacao({ index = "Simulação", standalone = false }:
               <button type="button" onClick={() => swap([exitFade(reportRef.current)], start)} className={primary}>
                 Novo deploy ↻
               </button>
-              <a href={praticasHref} className={textLink}>
+              <Link to="/devops" hash="praticas" className={textLink}>
                 Rever as práticas{" "}
                 <span aria-hidden className={linkArrow}>
                 →
               </span>
-              </a>
+              </Link>
             </div>
           </div>
         </>

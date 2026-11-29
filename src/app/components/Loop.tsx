@@ -53,7 +53,7 @@ export default function Loop() {
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setActive(i))}
                 className="cursor-pointer outline-none [&:focus-visible_circle]:stroke-rust"
               >
-                <circle cx={n.x} cy={n.y} r={on ? 11 : 7} className="transition-all duration-300" fill={on ? "var(--color-rust)" : "var(--color-paper)"} stroke="var(--color-ink)" strokeWidth={1.5} />
+                <circle cx={n.x} cy={n.y} r={on ? 11 : 7} className="transition-[r,fill] duration-[var(--dur-base)] ease-[var(--ease-out)] motion-reduce:transition-none" fill={on ? "var(--color-rust)" : "var(--color-paper)"} stroke="var(--color-ink)" strokeWidth={1.5} />
                 <text x={n.x} y={n.y + (n.y > H / 2 ? 30 : -20)} textAnchor="middle" className={`font-mono text-[11px] transition-colors ${on ? "fill-rust" : "fill-ink"}`}>
                   {n.label}
                 </text>
@@ -75,8 +75,8 @@ export default function Loop() {
           ))}
         </ul>
         <div className="mt-6 flex gap-2">
-          <button onClick={() => setActive((active + stages.length - 1) % stages.length)} className="rounded-md border border-ink px-3 py-1.5 font-mono text-xs transition hover:bg-ink hover:text-paper active:scale-95" aria-label="Etapa anterior">←</button>
-          <button onClick={() => setActive((active + 1) % stages.length)} className="rounded-md border border-ink px-3 py-1.5 font-mono text-xs transition hover:bg-ink hover:text-paper active:scale-95" aria-label="Etapa seguinte">→</button>
+          <button onClick={() => setActive((active + stages.length - 1) % stages.length)} className="rounded-md border border-ink px-3 py-1.5 font-mono text-xs press hover:bg-ink hover:text-paper" aria-label="Etapa anterior">←</button>
+          <button onClick={() => setActive((active + 1) % stages.length)} className="rounded-md border border-ink px-3 py-1.5 font-mono text-xs press hover:bg-ink hover:text-paper" aria-label="Etapa seguinte">→</button>
         </div>
       </div>
     </div>
