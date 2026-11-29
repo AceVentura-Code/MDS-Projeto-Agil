@@ -10,14 +10,14 @@ export const build: Stage = {
       question: {
         prompt: "O que deve sair da fase de build?",
         options: [
-          "Um artefacto diferente em cada máquina, conforme o que lá estiver instalado",
-          "Um artefacto reprodutível e versionado, gerado pela pipeline",
-          "Um .zip enviado por email à equipa de operações",
-          "Nada: compila-se diretamente no servidor de produção",
+          "Um artefacto por máquina, com as dependências que lá estiverem instaladas",
+          "Um artefacto versionado e reprodutível, igual em todas as fases",
+          "Um pacote enviado à equipa de operações, que o monta no servidor",
+          "O código-fonte, que é compilado no servidor de cada ambiente",
         ],
         answer: 1,
         explanation:
-          "Se compila na pipeline, compila em qualquer lado: o mesmo artefacto passa por todas as fases até produção.",
+            "Se compila na pipeline, compila em qualquer lado: o mesmo artefacto passa por todas as fases até produção.",
       },
       incident: {
         title: "O build falhou: «na minha máquina funciona».",
@@ -26,10 +26,10 @@ export const build: Stage = {
       recovery: {
         prompt: "O que corriges primeiro?",
         options: [
-          "Copiar o portátil para o servidor",
-          "Ignorar o erro e correr o build outra vez",
+          "Copiar as bibliotecas do portátil para o servidor de build",
+          "Correr o build outra vez, até passar com a mesma máquina",
           "Fixar as versões das dependências e compilar sempre na pipeline",
-          "Desligar o build automático",
+          "Documentar no README as bibliotecas que cada pessoa deve instalar",
         ],
         answer: 2,
         explanation: "Dependências fixas e builds feitos sempre no mesmo sítio tornam o resultado previsível.",
@@ -39,12 +39,12 @@ export const build: Stage = {
       question: {
         prompt: "Quando deve ser feito o build?",
         options: [
-          "Automaticamente, sempre da mesma forma, a cada alteração enviada",
-          "Só na véspera da entrega, para poupar tempo",
-          "À mão, por quem tiver tempo nesse dia",
-          "Uma vez por mês, diretamente no servidor de produção",
+          "Antes de cada release, por quem estiver responsável nesse mês",
+          "Sempre que alguém precisar de um pacote, seguindo a lista de passos",
+          "Uma vez por dia, de noite, com tudo o que tiver sido enviado",
+          "A cada alteração enviada, de forma automática e sempre igual",
         ],
-        answer: 0,
+        answer: 3,
         explanation: "O código é compilado e empacotado de forma automática e sempre igual a cada alteração, sem passos esquecidos.",
       },
       incident: {
@@ -54,27 +54,27 @@ export const build: Stage = {
       recovery: {
         prompt: "Como evitas que volte a acontecer?",
         options: [
-          "Escrever os passos num post-it ao lado do servidor",
-          "Fazer o build só uma vez por trimestre, com mais cuidado",
-          "Pedir a quem fez o build que preste mais atenção",
-          "Pôr o build na pipeline, igual em todas as execuções",
+          "Passar o build para a pipeline, para ser igual em todas as execuções",
+          "Escrever os passos numa lista de verificação ao lado do servidor",
+          "Reduzir o número de builds, para haver menos oportunidades de erro",
+          "Dar o build a uma só pessoa, que já conhece todos os passos",
         ],
-        answer: 3,
-        explanation: "Um processo automático faz sempre os mesmos passos. Culpar a pessoa não impede o erro de voltar.",
+        answer: 0,
+        explanation: "Um processo automático faz sempre os mesmos passos, sem depender da memória de ninguém.",
       },
     },
     {
       question: {
         prompt: "Porque se usam contentores, como o Docker, no build?",
         options: [
-          "Para o código ficar mais curto",
-          "Para a aplicação levar consigo as dependências e correr igual em qualquer ambiente",
-          "Para deixar de ser preciso testar",
-          "Para esconder o código-fonte das outras equipas",
+          "Para reduzir o tamanho do código e acelerar a compilação",
+          "Para dar mais memória e CPU à aplicação do que num servidor normal",
+          "Para levar as dependências junto e correr igual em qualquer ambiente",
+          "Para esconder o código-fonte das restantes equipas da empresa",
         ],
-        answer: 1,
+        answer: 2,
         explanation:
-          "O contentor junta a aplicação e tudo o que ela precisa: o que corre na pipeline corre igual em staging e em produção.",
+            "O contentor junta a aplicação e tudo o que ela precisa: o que corre na pipeline corre igual em staging e em produção.",
       },
       incident: {
         title: "Em produção falta uma biblioteca que existia no build.",
@@ -83,12 +83,12 @@ export const build: Stage = {
       recovery: {
         prompt: "Como resolves de vez?",
         options: [
-          "Instalar a biblioteca à mão no servidor de produção",
-          "Desligar a verificação de versões",
-          "Empacotar a aplicação e as dependências num contentor criado pela pipeline",
-          "Enviar a pasta de dependências por email a operações",
+          "Instalar a biblioteca em falta à mão no servidor de produção",
+          "Empacotar aplicação e dependências num contentor criado pela pipeline",
+          "Alinhar a versão instalada no servidor de produção com a da máquina de build",
+          "Compilar a aplicação diretamente no servidor de produção",
         ],
-        answer: 2,
+        answer: 1,
         explanation: "Com um contentor, o ambiente vai junto com a aplicação e deixa de depender do servidor onde corre.",
       },
     },
@@ -96,12 +96,12 @@ export const build: Stage = {
       question: {
         prompt: "O que é «toil»?",
         options: [
-          "O tempo que a pipeline demora a correr",
-          "Uma ferramenta de build para projetos grandes",
-          "Uma reunião diária da equipa de operações",
-          "Trabalho manual e repetitivo, que se podia automatizar e não acrescenta valor duradouro",
+          "Trabalho manual e repetitivo, automatizável, sem valor duradouro",
+          "O tempo de espera da pipeline entre o commit e o resultado",
+          "Trabalho urgente que interrompe a equipa fora do horário normal",
+          "A dívida técnica acumulada em código antigo e mal documentado",
         ],
-        answer: 3,
+        answer: 0,
         explanation: "Toil é o trabalho que se repete sempre igual. Automatizá-lo liberta a equipa para o que acrescenta valor.",
       },
       incident: {
@@ -111,12 +111,12 @@ export const build: Stage = {
       recovery: {
         prompt: "O que fazes com este trabalho?",
         options: [
+          "Dividir o processo por mais pessoas da equipa, à vez",
+          "Passar o processo para uma pessoa dedicada em exclusivo",
+          "Fazê-lo menos vezes, juntando várias semanas num só pacote",
           "Automatizá-lo na pipeline, para correr sozinho e sempre igual",
-          "Dividi-lo por mais pessoas da equipa",
-          "Fazê-lo só uma vez por mês",
-          "Contratar alguém só para o fazer",
         ],
-        answer: 0,
+        answer: 3,
         explanation: "Automatizar o repetitivo é uma das ideias centrais do DevOps: menos erros e mais tempo para o produto.",
       },
     },
@@ -124,12 +124,12 @@ export const build: Stage = {
       question: {
         prompt: "Onde devem ficar as passwords e chaves de acesso que o build usa?",
         options: [
-          "Escritas no código, para estarem sempre à mão",
-          "Num ficheiro de texto no repositório",
-          "Num gestor de segredos, fora do código, e passadas à pipeline só quando ela corre",
-          "Num email enviado a toda a equipa",
+          "Num ficheiro de configuração no repositório, com acesso restrito",
+          "Num gestor de segredos, entregues à pipeline só quando ela corre",
+          "Em variáveis escritas diretamente no código, mas ofuscadas",
+          "Num documento partilhado com quem faz os deploys da equipa",
         ],
-        answer: 2,
+        answer: 1,
         explanation: "Segredos não vão para o repositório: ficam num gestor próprio e a pipeline recebe-os só quando precisa.",
       },
       incident: {
@@ -139,12 +139,12 @@ export const build: Stage = {
       recovery: {
         prompt: "O que fazes primeiro?",
         options: [
-          "Apagar o ficheiro no próximo commit e não dizer nada",
-          "Revogar a chave, criar uma nova num gestor de segredos e tirá-la do histórico",
-          "Tornar o repositório privado e manter a chave",
-          "Mudar o nome do ficheiro",
+          "Apagar o ficheiro no próximo commit e seguir em frente",
+          "Tornar o repositório privado e manter a chave que lá está, por agora",
+          "Revogar a chave, criar outra num gestor e limpá-la do histórico",
+          "Trocar a chave só quando se perceber se alguém a usou",
         ],
-        answer: 1,
+        answer: 2,
         explanation: "Uma chave que foi publicada já não é segura: revoga-se, cria-se outra e guarda-se no sítio certo.",
       },
     },
@@ -152,12 +152,12 @@ export const build: Stage = {
       question: {
         prompt: "Porque é que um build rápido é importante?",
         options: [
-          "Porque o feedback chega em minutos e ninguém fica à espera para saber se a alteração funciona",
-          "Porque gasta menos eletricidade, e é só isso",
-          "Não é: o importante é o build ser raro",
-          "Porque assim deixa de ser preciso testar",
+          "Porque gasta menos recursos de cloud, e é essa a razão principal",
+          "Porque assim os testes podem ser feitos só uma vez por semana",
+          "Porque permite lançar em produção sem passar por staging",
+          "Porque o feedback chega em minutos, ainda com a alteração fresca",
         ],
-        answer: 0,
+        answer: 3,
         explanation: "Com feedback em minutos, quem fez a alteração ainda se lembra dela e corrige logo.",
       },
       incident: {
@@ -167,12 +167,12 @@ export const build: Stage = {
       recovery: {
         prompt: "O que mudas?",
         options: [
-          "Desligar o build e confiar em quem programa",
-          "Correr o build só à noite",
-          "Tornar o build mais rápido (cache, testes em paralelo) e não juntar nada sem pipeline verde",
-          "Juntar várias alterações para correr o build menos vezes",
+          "Acelerar o build (cache, paralelismo) e só juntar com pipeline verde",
+          "Passar o build para a noite, para ninguém ficar à espera",
+          "Juntar mais alterações em cada build, para o correr menos vezes por dia",
+          "Tornar o build opcional para quem tiver pressa de entregar",
         ],
-        answer: 2,
+        answer: 0,
         explanation: "Um build rápido volta a ser usado, e a pipeline verde volta a ser a regra para juntar alterações.",
       },
     },

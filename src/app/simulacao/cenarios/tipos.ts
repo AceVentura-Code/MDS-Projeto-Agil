@@ -6,6 +6,9 @@ export type Question = {
   answer: number;
   /** Mostrada depois de a resposta ser confirmada. */
   explanation: string;
+  /** Etiquetas opcionais para organização pedagógica e relatório. */
+  level?: "basico" | "intermedio" | "avancado";
+  topic?: string;
 };
 
 /** Uma pergunta da fase, o incidente que a resposta errada provoca e a pergunta para recuperar. */
