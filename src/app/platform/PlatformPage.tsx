@@ -1,5 +1,6 @@
 import BlockRenderer from "../components/BlockRenderer";
 import {platform as lesson} from "./platform";
+import {Link} from "@tanstack/react-router";
 
 // O cabeçalho (menu) e o rodapé são comuns a todas as páginas: estão no Site.tsx.
 export default function PlatformPage() {
@@ -41,16 +42,16 @@ export default function PlatformPage() {
                 </section>
 
                 {lesson.next && (
-                    <a
-                        href={lesson.next.href}
-                        className="group mb-16 flex items-center justify-between rounded-lg border border-line p-8 transition hover:border-rust hover:bg-paper-2"
+                    <Link
+                        to={lesson.next.href}
+                        className="group mb-16 flex items-center justify-between rounded-lg border border-line p-8 transition hover:border-rust hover:bg-paper-2 active:border-rust active:bg-paper-2"
                     >
                         <span>
                             <span className="block font-mono text-xs uppercase tracking-widest text-ink-soft">Próximo</span>
                             <span className="mt-2 block text-2xl font-semibold tracking-tight">{lesson.next.label}</span>
                         </span>
-                        <span aria-hidden className="text-3xl text-rust transition group-hover:translate-x-1">→</span>
-                    </a>
+                        <span aria-hidden className="text-3xl text-rust transition-transform duration-[var(--dur-fast)] group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">→</span>
+                    </Link>
                 )}
             </main>
         </>

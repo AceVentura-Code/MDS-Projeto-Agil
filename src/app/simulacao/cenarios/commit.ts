@@ -10,14 +10,14 @@ export const commit: Stage = {
       question: {
         prompt: "Antes de uma alteração entrar no ramo principal, o que deve acontecer?",
         options: [
-          "Nada: a pipeline trata de tudo depois",
-          "Ser uma alteração pequena, revista por outra pessoa num pull request",
-          "Juntar o trabalho de duas semanas num único commit grande",
-          "Desativar os testes para o push ser mais rápido",
+          "Ser integrada logo, porque a pipeline apanha qualquer problema depois",
+          "Ser agrupada com outras alterações do sprint num único merge",
+          "Ser pequena e revista por outra pessoa num pull request",
+          "Ser aprovada pelo responsável da equipa, que faz o merge à mão",
         ],
-        answer: 1,
+        answer: 2,
         explanation:
-          "Alterações pequenas e revistas por pares integram-se depressa e partem menos coisas. É a base da integração contínua.",
+            "Alterações pequenas e revistas por pares integram-se depressa e partem menos coisas. É a base da integração contínua.",
       },
       incident: {
         title: "Entrou no main um commit enorme que ninguém reviu.",
@@ -26,12 +26,12 @@ export const commit: Stage = {
       recovery: {
         prompt: "Como evitas que isto se repita?",
         options: [
-          "Fazer commits só no fim do sprint",
-          "Exigir pull requests pequenos, com revisão e pipeline verde antes do merge",
-          "Dar permissão de push direto a toda a gente",
-          "Apagar o histórico do Git",
+          "Proteger o main: pull requests pequenos, revisão e pipeline verde",
+          "Dar push direto só aos programadores mais experientes da equipa",
+          "Fazer commits maiores e menos frequentes, para haver menos merges",
+          "Rever o main depois de cada merge e reverter o que estiver mal",
         ],
-        answer: 1,
+        answer: 0,
         explanation: "Regras de proteção do ramo principal (revisão + pipeline verde) impedem que o erro volte a entrar.",
       },
     },
@@ -39,14 +39,14 @@ export const commit: Stage = {
       question: {
         prompt: "Para que serve o controlo de versões?",
         options: [
-          "Para guardar uma cópia de segurança no fim do projeto",
-          "Para impedir que duas pessoas mexam no mesmo projeto",
-          "Para registar todas as alterações ao código, de forma a ver o histórico, rever e desfazer",
-          "Para substituir os testes automáticos",
+          "Para guardar uma cópia de segurança do código no fim de cada sprint",
+          "Para garantir que só uma pessoa de cada vez mexe em cada ficheiro",
+          "Para compilar e testar automaticamente o código a cada alteração enviada",
+          "Para registar cada alteração, com autor, histórico e forma de a desfazer",
         ],
-        answer: 2,
+        answer: 3,
         explanation:
-          "Com controlo de versões todo o código fica registado: vê-se quem mudou o quê e qualquer alteração pode ser desfeita.",
+            "Com controlo de versões todo o código fica registado: vê-se quem mudou o quê e qualquer alteração pode ser desfeita.",
       },
       incident: {
         title: "Uma alteração partiu o main e ninguém sabe o que mudou.",
@@ -55,12 +55,12 @@ export const commit: Stage = {
       recovery: {
         prompt: "O que fazes primeiro?",
         options: [
-          "Reverter o commit que partiu o main e corrigir num ramo à parte, com revisão",
-          "Reescrever o ficheiro de memória, como estava antes",
-          "Pedir a todos que parem de trabalhar até alguém descobrir o erro",
-          "Apagar o repositório e começar de novo",
+          "Pedir a todos que parem e procurar o erro ficheiro a ficheiro",
+          "Reverter o commit que partiu o main e corrigir num ramo à parte",
+          "Corrigir diretamente no main, o mais depressa possível, sem revisão",
+          "Voltar à última cópia local de quem tiver o código mais antigo",
         ],
-        answer: 0,
+        answer: 1,
         explanation: "Com o histórico no Git, desfazer é um comando (git revert). A correção segue depois pelo caminho normal.",
       },
     },
@@ -68,12 +68,12 @@ export const commit: Stage = {
       question: {
         prompt: "O que é integração contínua?",
         options: [
-          "Juntar o trabalho de todos uma vez por mês",
-          "Ter uma pessoa a testar tudo à mão antes de cada lançamento",
-          "Publicar em produção sem passar por testes",
-          "Integrar cada alteração no ramo principal e testá-la automaticamente, para detetar erros cedo",
+          "Integrar cada alteração no main e testá-la logo, de forma automática",
+          "Juntar o trabalho de cada ramo numa integração feita uma vez por semana",
+          "Ter uma pessoa a validar à mão cada alteração antes de ser integrada",
+          "Testar tudo num ambiente à parte antes de cada lançamento",
         ],
-        answer: 3,
+        answer: 0,
         explanation: "Na integração contínua cada alteração é testada automaticamente assim que é enviada, e os erros aparecem cedo.",
       },
       incident: {
@@ -83,12 +83,12 @@ export const commit: Stage = {
       recovery: {
         prompt: "Como evitas uma nova integração destas?",
         options: [
-          "Proibir os ramos no repositório",
-          "Integrar alterações pequenas no ramo principal com frequência, com testes a cada push",
-          "Deixar a integração para o fim do projeto, com mais tempo",
-          "Escolher uma pessoa para resolver sempre os conflitos",
+          "Deixar a integração para o fim do projeto, quando houver mais tempo",
+          "Escolher uma pessoa que resolva sempre os conflitos das integrações",
+          "Manter um ramo por funcionalidade até estar tudo pronto e testado",
+          "Integrar alterações pequenas todos os dias, com testes a cada push",
         ],
-        answer: 1,
+        answer: 3,
         explanation: "Quanto mais vezes se integra, menores são as diferenças e mais fáceis os conflitos de resolver.",
       },
     },
@@ -96,14 +96,14 @@ export const commit: Stage = {
       question: {
         prompt: "Além de apanhar erros, para que serve a revisão de código num pull request?",
         options: [
-          "Para espalhar o conhecimento do código pela equipa",
-          "Para atrasar as alterações de propósito",
-          "Para decidir quem é o melhor programador",
-          "Para substituir os testes automáticos",
+          "Para garantir que nenhum erro chega ao main, o que dispensa os testes",
+          "Para medir o desempenho de cada programador ao longo do sprint",
+          "Para partilhar o conhecimento do código por toda a equipa",
+          "Para dar a uma pessoa o controlo final sobre o que entra no código",
         ],
-        answer: 0,
+        answer: 2,
         explanation:
-          "Quem revê fica a conhecer aquela parte do código. Assim o conhecimento não fica preso numa só pessoa.",
+            "Quem revê fica a conhecer aquela parte do código. Assim o conhecimento não fica preso numa só pessoa.",
       },
       incident: {
         title: "Só uma pessoa sabe mexer no módulo de pagamentos, e está de férias.",
@@ -112,12 +112,12 @@ export const commit: Stage = {
       recovery: {
         prompt: "O que mudas na forma de trabalhar?",
         options: [
-          "Esperar que a pessoa volte de férias",
-          "Proibir alterações ao módulo de pagamentos",
-          "Pedir a essa pessoa que deixe tudo escrito num documento e continue sozinha",
-          "Passar a rever todas as alterações em pull requests, para várias pessoas conhecerem o módulo",
+          "Passar a rever as alterações em pull requests, para o módulo ter mais donos",
+          "Esperar que a pessoa volte de férias e pedir-lhe que explique tudo",
+          "Pedir a essa pessoa que escreva um documento e continue a fazer tudo sozinha",
+          "Proibir alterações ao módulo até ele estar completamente documentado",
         ],
-        answer: 3,
+        answer: 0,
         explanation: "Com revisão por pares o conhecimento circula, e a equipa deixa de depender de uma só pessoa.",
       },
     },
@@ -125,14 +125,14 @@ export const commit: Stage = {
       question: {
         prompt: "No GitOps, onde está o estado desejado do sistema?",
         options: [
-          "Na cabeça de quem gere os servidores",
-          "No Git: um agente compara o sistema real com o que está no repositório e acerta as diferenças",
-          "Numa folha de cálculo partilhada pela equipa",
-          "Em cada servidor, configurado à mão",
+          "Na cabeça de quem gere os servidores, que aplica as mudanças à mão",
+          "No Git, com um agente a acertar o sistema pelo que lá está escrito",
+          "Numa ferramenta de monitorização que guarda a configuração atual",
+          "Em cada servidor, num ficheiro editado por quem tem acesso à máquina",
         ],
         answer: 1,
         explanation:
-          "No GitOps a configuração vive no Git. Qualquer mudança é um commit revisto, e um agente põe o sistema igual ao repositório.",
+            "No GitOps a configuração vive no Git. Qualquer mudança é um commit revisto, e um agente põe o sistema igual ao repositório.",
       },
       incident: {
         title: "Alguém mudou a configuração à mão no servidor.",
@@ -141,12 +141,12 @@ export const commit: Stage = {
       recovery: {
         prompt: "Como evitas que volte a acontecer?",
         options: [
-          "Repor a configuração a partir do Git e passar a fazer qualquer mudança por pull request",
-          "Proibir os deploys até ao fim do mês",
-          "Anotar as mudanças manuais num caderno",
-          "Dar acesso ao servidor a menos pessoas e continuar a mudar à mão",
+          "Anotar as mudanças manuais num caderno partilhado pela equipa",
+          "Dar acesso ao servidor a menos pessoas, mantendo as mudanças à mão",
+          "Fazer deploys mais raros, para haver menos configuração a perder",
+          "Repor a configuração a partir do Git e mudar tudo por pull request",
         ],
-        answer: 0,
+        answer: 3,
         explanation: "Se a única forma de mudar o sistema é um commit, tudo fica registado, revisto e reversível.",
       },
     },
@@ -154,14 +154,14 @@ export const commit: Stage = {
       question: {
         prompt: "No ciclo DevOps, de onde vem a informação para planear o trabalho seguinte?",
         options: [
-          "Só da opinião do chefe de projeto",
-          "De um plano feito no início do ano, que não muda",
-          "Do que se aprendeu em produção: dados de utilização, erros e feedback",
-          "Do que a concorrência anunciou na semana anterior",
+          "Do plano definido no início do ano, para manter o rumo da equipa",
+          "Das funcionalidades que a concorrência acabou de lançar no mercado",
+          "Dos dados de produção: utilização, erros e feedback de quem usa",
+          "Da prioridade que o chefe de projeto atribuir a cada tarefa",
         ],
         answer: 2,
         explanation:
-          "O ciclo fecha-se: a monitorização e o feedback de produção voltam ao planeamento e decidem as prioridades.",
+            "O ciclo fecha-se: a monitorização e o feedback de produção voltam ao planeamento e decidem as prioridades.",
       },
       incident: {
         title: "A equipa passou um sprint a fazer uma funcionalidade que quase ninguém usa.",
@@ -170,12 +170,12 @@ export const commit: Stage = {
       recovery: {
         prompt: "O que muda no próximo planeamento?",
         options: [
-          "Fazer sprints mais longos",
-          "Definir as prioridades com os dados de utilização e o feedback de quem usa o produto",
-          "Pedir à equipa que trabalhe mais horas",
-          "Deixar de fazer planeamento",
+          "Fazer sprints mais longos, para ter tempo de acertar no que se planeia",
+          "Escolher as funcionalidades pelo que a concorrência acabou de lançar",
+          "Pedir à equipa que planeie com mais detalhe, para evitar surpresas",
+          "Priorizar com dados de utilização e o feedback de quem usa o produto",
         ],
-        answer: 1,
+        answer: 3,
         explanation: "Com dados reais, a equipa trabalha no que mais importa a quem usa o produto.",
       },
     },

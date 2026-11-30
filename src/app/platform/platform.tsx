@@ -310,6 +310,15 @@ export const platform: Lesson = {
                         ],
                     },
                 },
+                {
+                    type: BlockType.Text,
+                    heading: "Quando as métricas pioram",
+                    paragraphs: [
+                        "Se muitos deploys falham ou são correções urgentes, a resposta não é fazer menos deploys nem deixar de contar os que falham: isso só faz a métrica parecer melhor. Reforçam-se os testes e as verificações no caminho até produção e lançam-se alterações mais pequenas.",
+                        "Se a taxa de retrabalho é alta, o primeiro passo é perceber de onde vêm as correções e travá-las mais cedo na pipeline, com mais testes e revisão nesse ponto. Misturar as correções com funcionalidades novas, para não se notarem, esconde o problema. Acelerar ainda mais, para compensar, também não resolve.",
+                        "A taxa de falha e o retrabalho olham-se sempre com a frequência e o lead time: velocidade e estabilidade têm de subir juntas.",
+                    ],
+                },
             ],
         },
 

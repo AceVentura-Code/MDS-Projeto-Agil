@@ -21,7 +21,7 @@ function Meter({ tier }: { tier: number }) {
                 {TIERS.map((name, i) => (
                     <span
                         key={name}
-                        className={`h-2 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none ${
+                        className={`h-2 flex-1 rounded-full transition-colors duration-[var(--dur-base)] motion-reduce:transition-none ${
                             i <= tier ? "bg-rust" : "bg-line"
                         }`}
                     />
@@ -37,7 +37,7 @@ function Bar({ percent }: { percent: number }) {
         <div className="flex items-center gap-3" role="img" aria-label={`${format(percent)}%, quanto mais baixo melhor`}>
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
                 <div
-                    className="h-full rounded-full bg-rust transition-all duration-300 motion-reduce:transition-none"
+                    className="h-full rounded-full bg-rust transition-[width] duration-[var(--dur-base)] ease-[var(--ease-out)] motion-reduce:transition-none"
                     style={{ width: `${Math.min(100, percent)}%` }}
                 />
             </div>

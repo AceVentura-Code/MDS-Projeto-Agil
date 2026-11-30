@@ -8,6 +8,8 @@ Páginas do site:
 - DevOps: https://mds-isec-devops.netlify.app/devops
 - Platform Engineering e DORA: https://mds-isec-devops.netlify.app/platform
 - Quiz (simulação de pipeline): https://mds-isec-devops.netlify.app/quiz
+- Decisões de plataforma (simulação "Sala da Plataforma"): https://mds-isec-devops.netlify.app/decisoes
+- Leaderboard (melhores pontuações do quiz): https://mds-isec-devops.netlify.app/leaderboard
 
 ---
 
@@ -267,10 +269,68 @@ Como funciona:
 3. Se a resposta estiver certa, a fase passa a verde e o pipeline avança.
 4. Se estiver errada, ou se o tempo acabar, abre-se um incidente. Para continuar é preciso acertar numa pergunta de recuperação, que não tem limite de tempo.
 5. Durante o jogo não se veem pontos. No fim aparece a pontuação e as métricas DORA da execução. Uma fase certa à primeira dá 1000 pontos, mais até 500 por rapidez e um bónus por fases certas seguidas. Uma fase falhada só vale a recuperação: 300 pontos se acertar à primeira, 200 com uma tentativa errada, 100 com duas e 0 se só acertar na última opção. O máximo são 10 500 pontos.
+6. No fim, o visitante pode escrever o seu nome e entrar no leaderboard com a pontuação que fez.
 
 ---
 
-## 5. Fontes usadas pela equipa
+## 5. Decisões de plataforma: simulação "Sala da Plataforma"
+
+Página: https://mds-isec-devops.netlify.app/decisoes
+
+Uma simulação de Platform Engineering. O visitante faz de equipa de plataforma e toma decisões sobre autosserviço e boas práticas. Ao contrário do quiz, não há respostas certas ou erradas nas decisões: cada opção tem vantagens e compromissos.
+
+### O cenário
+
+A Lume é uma empresa de software com 8 equipas de desenvolvimento. Cada equipa monta a sua infraestrutura e os seus pipelines à sua maneira. Criar um serviço novo demora semanas, e o conhecimento está preso em poucas pessoas. O visitante faz parte da nova equipa de plataforma: 4 pessoas cuja missão é dar às outras equipas uma plataforma interna que lhes facilite o trabalho.
+
+### Como funciona o turno
+
+1. 4 decisões, sem limite de tempo. Cada opção tem vantagens e compromissos e mexe nos três indicadores.
+2. 3 incidentes entre as decisões. Há 20 segundos para escolher o que fazer.
+3. 3 marcas de confiança das equipas. Perde-se uma numa decisão arriscada ou num incidente mal resolvido. Sem confiança, o turno acaba.
+
+### Os três indicadores (de 0 a 100, começam em 40)
+
+- Experiência do developer: quão fácil e rápido é para as equipas criar, testar e publicar o seu software.
+- Segurança e consistência: quanto os serviços seguem as mesmas práticas de segurança, documentação e monitorização.
+- Capacidade da equipa de plataforma: quanto tempo sobra à equipa de plataforma para melhorar a plataforma, em vez de apagar fogos.
+
+### As decisões e o que ensinam
+
+1. Uma equipa quer começar uma aplicação nova. Opções: tratar de tudo a pedido, criar um template de serviço em autosserviço, ou dar acesso à cloud e um guia escrito. Lição: um template em autosserviço (golden path) responde a um pedido e a todos os seguintes.
+2. O que pôr na plataforma a seguir? Escolhem-se três opções entre ambientes de teste a pedido, portal com catálogo de serviços, bases de dados e filas a pedido, gestão de segredos no pipeline, um orquestrador de contentores feito pela equipa e um formulário de pedidos. Lição: o autosserviço certo é o que resolve as dores mais frequentes das equipas, e não o que é mais interessante de construir.
+3. Segurança, documentação e monitorização para todos. Opções: checklist obrigatória com aprovação manual, incluir tudo por defeito no golden path, ou um guia de boas práticas ao critério de cada equipa. Lição: as boas práticas funcionam melhor quando vêm incluídas no caminho mais fácil do que quando são uma barreira no fim.
+4. Três meses depois, só 3 das 8 equipas usam a plataforma. Opções: tornar a plataforma obrigatória, ouvir as equipas que não a usam, ou acrescentar mais funcionalidades. Lição: uma plataforma é um produto, adota-se por ser útil e não por ser obrigatória.
+
+### Os incidentes e o que ensinam
+
+- O pipeline partilhado parou. A ação certa é reverter a alteração ao template e avisar no canal. Lição: quando a plataforma falha, a equipa de plataforma repõe o serviço primeiro e comunica com quem a usa.
+- Uma chave de acesso foi publicada. A ação certa é revogar a chave, criar uma nova no cofre de segredos e avisar a equipa. Lição: segredos não vão para o código; uma chave publicada revoga-se e substitui-se, e a plataforma deve dar um cofre para as guardar.
+- Um deploy partiu os Pagamentos. A ação certa é fazer rollback e, depois, um post-mortem sem culpa. Lição: um rollback simples e um post-mortem sem culpa encurtam o tempo de recuperação, uma das métricas DORA.
+
+### O resultado final
+
+No fim aparece um retrato da plataforma: "Uma plataforma tratada como produto" (quase todas as decisões boas e nenhuma arriscada), "Uma plataforma em construção", "Uma plataforma que ainda atrapalha" (duas ou mais decisões arriscadas) ou "As equipas deixaram de confiar na plataforma" (se o turno acabar sem confiança).
+
+Aprendizagens mostradas no fim, seja qual for o percurso:
+
+- Uma plataforma interna dá às equipas autosserviço: criam, testam e publicam sem esperar por ninguém.
+- Um golden path é o caminho recomendado, pronto e seguro. Funciona porque é o mais fácil, e não porque é obrigatório.
+- Segurança, documentação e monitorização resultam melhor incluídas por defeito do que como barreira no fim.
+- A plataforma é um produto e os developers são os seus utilizadores: ouve-se primeiro, começa-se pequeno e mede-se a adoção.
+- Todas as decisões têm compromissos. Uma boa equipa de plataforma sabe o que ganha e o que perde em cada uma.
+
+---
+
+## 6. Leaderboard
+
+Página: https://mds-isec-devops.netlify.app/leaderboard
+
+Mostra as melhores pontuações do quiz (simulação de pipeline), da maior para a menor. Para entrar no leaderboard, o visitante joga o quiz e, no fim, escreve o seu nome. As pontuações mudam sempre que alguém joga, por isso o assistente não sabe quem está em primeiro: para isso é preciso abrir a página do leaderboard.
+
+---
+
+## 7. Fontes usadas pela equipa
 
 - Leite, L., Rocha, C., Kon, F., Milojicic, D., & Meirelles, P. (2019). A Survey of DevOps Concepts and Challenges. ACM Computing Surveys, 52(6), Article 127. https://doi.org/10.1145/3359981
 - Microsoft. What is DevOps? https://azure.microsoft.com/en-us/resources/cloud-computing-dictionary/what-is-devops/

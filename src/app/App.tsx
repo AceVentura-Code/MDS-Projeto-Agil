@@ -20,7 +20,7 @@ const doraMetrics = [
 ];
 
 const linkClass =
-  "mt-10 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3";
+    "mt-10 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition-[gap] duration-[var(--dur-fast)] hover:gap-3 motion-reduce:transition-none motion-reduce:hover:gap-2";
 
 export default function App() {
   // O cabeçalho e o rodapé são comuns a todas as páginas: estão no Site.tsx.
@@ -30,7 +30,7 @@ export default function App() {
         <section className="grid gap-12 pt-20 pb-24 md:grid-cols-12 md:pt-32">
           <div className="md:col-span-8">
             <p className="rise font-mono text-xs uppercase tracking-widest text-ink-soft">Guia introdutório</p>
-            <h1 className="rise mt-6 text-5xl leading-[0.95] font-bold tracking-tight [animation-delay:80ms] md:text-7xl">
+            <h1 className="rise mt-6 text-5xl leading-[0.95] font-bold tracking-tight [animation-delay:var(--stagger)] md:text-7xl">
               Entregar software
               <br />
               é um <span className="text-rust">ciclo</span>,
@@ -38,13 +38,13 @@ export default function App() {
               não uma passagem.
             </h1>
           </div>
-          <div className="rise self-end [animation-delay:200ms] md:col-span-4">
+          <div className="rise self-end [animation-delay:calc(var(--stagger)*2)] md:col-span-4">
             <p className="leading-relaxed text-ink-soft">
               <strong className="font-semibold text-ink">DevOps</strong> aproxima quem escreve código de quem o mantém a correr.{" "}
               <strong className="font-semibold text-ink">Platform Engineering</strong> dá a essas pessoas as ferramentas para o fazerem sem reinventar tudo.
               E as <strong className="font-semibold text-ink">métricas DORA</strong> mostram se está a resultar.
             </p>
-            <a href="#devops" className="mt-6 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition hover:gap-3">
+            <a href="#devops" className="mt-6 inline-flex items-center gap-2 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition-[gap] duration-[var(--dur-fast)] hover:gap-3 motion-reduce:transition-none motion-reduce:hover:gap-2">
               Ler o resumo <span aria-hidden>↓</span>
             </a>
           </div>
@@ -58,18 +58,18 @@ export default function App() {
             { href: "/decisoes", index: "Interativo", title: "Decisões de plataforma", text: "Faz de equipa de plataforma e decide como apoiar as equipas de desenvolvimento.", cta: "Experimentar" },
             { href: "/quiz", index: "Interativo", title: "Simulação de pipeline", text: "Leva um commit pelo pipeline até produção e vê as tuas métricas DORA.", cta: "Experimentar" },
           ].map((t) => (
-            <a
+            <Link
               key={t.href}
-              href={t.href}
-              className="group flex flex-col rounded-lg border border-line p-8 transition hover:border-rust hover:bg-paper-2"
+              to={t.href}
+              className="group flex flex-col rounded-lg border border-line p-8 transition hover:border-rust hover:bg-paper-2 active:border-rust active:bg-paper-2"
             >
               <p className="font-mono text-xs text-rust">{t.index}</p>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight">{t.title}</h2>
               <p className="mt-2 text-ink-soft">{t.text}</p>
-              <span className="mt-auto inline-flex items-center gap-2 pt-6 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition group-hover:gap-3">
+              <span className="mt-auto inline-flex items-center gap-2 pt-6 font-mono text-sm underline decoration-rust decoration-2 underline-offset-4 transition-[gap] duration-[var(--dur-fast)] group-hover:gap-3 motion-reduce:transition-none motion-reduce:group-hover:gap-2">
                 {t.cta} <span aria-hidden>→</span>
               </span>
-            </a>
+            </Link>
           ))}
         </section>
 

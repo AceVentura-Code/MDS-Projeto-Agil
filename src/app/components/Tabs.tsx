@@ -51,7 +51,7 @@ export default function Tabs({ items }: { items: Item[] }) {
                         aria-controls={`${base}-panel`}
                         tabIndex={i === current ? 0 : -1}
                         onClick={() => setCurrent(i)}
-                        className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rust ${
+                        className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rust ${
                             i === current
                                 ? "border-ink bg-ink text-paper"
                                 : "border-line text-ink-soft hover:border-ink hover:text-ink"
@@ -63,10 +63,11 @@ export default function Tabs({ items }: { items: Item[] }) {
             </div>
 
             <div
+                key={current}
                 role="tabpanel"
                 id={`${base}-panel`}
                 aria-labelledby={`${base}-tab-${current}`}
-                className="mt-3 rounded-lg border border-line bg-paper-2 p-6 md:p-8"
+                className="rise mt-3 rounded-lg border border-line bg-paper-2 p-6 md:p-8"
             >
                 <h4 className="text-xl font-semibold leading-snug">{item.title}</h4>
                 <p className="mt-3 max-w-2xl leading-relaxed">{item.body}</p>
