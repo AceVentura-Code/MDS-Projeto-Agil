@@ -36,6 +36,8 @@ export function pickScenarios(previous?: number[]) {
 export function checkScenarios(list: Stage[] = stages) {
   const problems: string[] = [];
   const prompts = new Map<string, string>();
+  let questions = 0;
+  let longestIsCorrect = 0;
 
   const checkQuestion = (q: Question, where: string) => {
     if (!q.prompt.trim()) problems.push(`${where}: pergunta vazia`);
@@ -47,6 +49,17 @@ export function checkScenarios(list: Stage[] = stages) {
     const seen = prompts.get(q.prompt);
     if (seen && !where.endsWith("recuperação")) problems.push(`${where}: pergunta repetida (igual a ${seen})`);
     if (!where.endsWith("recuperação")) prompts.set(q.prompt, where);
+
+    // Indicador editorial: a opção certa não deve denunciar-se pelo tamanho.
+    if (q.options.length === 4 && q.answer >= 0 && q.answer < 4) {
+      const lengths = q.options.map((o) => o.length);
+      const others = lengths.filter((_, i) => i !== q.answer);
+      const avgOthers = others.reduce((a, b) => a + b, 0) / others.length;
+      questions++;
+      if (lengths[q.answer] > Math.max(...others)) longestIsCorrect++;
+      if (lengths[q.answer] > avgOthers * 1.3 && lengths[q.answer] - avgOthers > 15)
+        problems.push(`${where}: a opção certa é bem mais comprida que as outras`);
+    }
   };
 
   for (const stage of list) {
@@ -58,6 +71,15 @@ export function checkScenarios(list: Stage[] = stages) {
       if (!s.incident.title.trim() || !s.incident.detail.trim()) problems.push(`${where}: incidente incompleto`);
     });
   }
+  // Indicador editorial: desequilíbrio na posição das respostas pode facilitar adivinhação.
+  const answerPositions = [0, 0, 0, 0];
+  for (const stage of list) for (const scenario of stage.scenarios) answerPositions[scenario.question.answer]++;
+  const total = answerPositions.reduce((a, b) => a + b, 0);
+  if (total >= 8 && Math.max(...answerPositions) - Math.min(...answerPositions) > Math.ceil(total * 0.35) )
+    problems.push(`Distribuição desequilibrada das respostas corretas A/B/C/D: ${answerPositions.join("/")}. Considera variar a posição.`);
+  // Se a certa for a mais comprida muito mais vezes do que o acaso (25 %), dá para acertar só pelo tamanho.
+  if (questions >= 8 && longestIsCorrect / questions > 0.4)
+    problems.push(`A opção mais comprida é a certa em ${longestIsCorrect} de ${questions} perguntas (${Math.round((longestIsCorrect / questions) * 100)} %). Iguala o tamanho das opções.`);
   return problems;
 }
 
