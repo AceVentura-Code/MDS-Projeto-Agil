@@ -31,7 +31,7 @@ export default function SiteHeader({ sections = [] }: Props) {
                 <Link
                     key={p.slug}
                     to={p.href}
-                    activeProps={{ className: "text-rust" }}
+                    activeProps={{ className: "text-rust transition" }}
                     inactiveProps={{ className: "text-ink transition hover:text-rust" }}
                 >
                   {p.label}
@@ -48,7 +48,7 @@ export default function SiteHeader({ sections = [] }: Props) {
                 aria-expanded={open}
                 aria-controls="menu-telemovel"
                 aria-label={open ? "Fechar menu" : "Abrir menu"}
-                className="-mr-2 p-2 font-mono text-xl leading-none md:hidden"
+                className="-mr-2 p-2 font-mono text-xl leading-none md:hidden press"
             >
               {open ? "✕" : "☰"}
             </button>
@@ -57,7 +57,7 @@ export default function SiteHeader({ sections = [] }: Props) {
 
         {/* Lista do menu no telemóvel */}
         {open && (
-            <nav id="menu-telemovel" aria-label="Principal" className="border-t border-line px-6 py-4 font-mono text-sm md:hidden">
+            <nav id="menu-telemovel" aria-label="Principal" className="menu-enter border-t border-line px-6 py-4 font-mono text-sm md:hidden">
               <ul>
                 {pages.map((p) => (
                     <li key={p.slug}>
@@ -65,7 +65,7 @@ export default function SiteHeader({ sections = [] }: Props) {
                           to={p.href}
                           onClick={() => setOpen(false)}
                           activeProps={{ className: "block py-3 text-rust" }}
-                          inactiveProps={{ className: "block py-3 text-ink transition hover:text-rust" }}
+                          inactiveProps={{ className: "block py-3 text-ink transition hover:text-rust active:text-rust" }}
                       >
                         {p.label}
                       </Link>
@@ -78,7 +78,7 @@ export default function SiteHeader({ sections = [] }: Props) {
                     <ul className="mt-1">
                       {sections.map((s) => (
                           <li key={s.href}>
-                            <Link to={s.href} onClick={() => setOpen(false)} className="block py-3 text-ink-soft transition hover:text-rust">
+                            <Link to={s.href} onClick={() => setOpen(false)} className="block py-3 text-ink-soft transition hover:text-rust active:text-rust">
                               {s.label}
                             </Link>
                           </li>

@@ -18,6 +18,9 @@
   /* Blocos em destaque (cartão DORA, histórias, código): escuros nos dois temas. */
   --color-inverse: #1c1b19;
   --color-on-inverse: #f4f1ea;
+
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ---------- Tema escuro ----------
@@ -74,6 +77,10 @@
   ::selection {
     @apply bg-rust text-paper;
   }
+  :where(a, button, [role="button"], [role="tab"], select, input):focus-visible {
+    outline: 2px solid var(--color-rust);
+    outline-offset: 2px;
+  }
 }
 
 @keyframes rise {
@@ -85,8 +92,8 @@
   to { stroke-dashoffset: -40; }
 }
 
-.rise {
-  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+@layer components {
+  .rise { animation: rise var(--dur-base) var(--ease-out) backwards; }
 }
 
 .flow {
@@ -98,7 +105,8 @@
 .flow.sim-flow-brief { animation-iteration-count: var(--pulse-count); }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .flow { animation: none; }
+  .flow { animation: none; }
+  .rise { animation: sim-fade var(--dur-reduced) linear backwards; animation-delay: 0ms; }
   html { scroll-behavior: auto; }
 }
 
@@ -117,7 +125,7 @@
 ::view-transition-old(site-header) { display: none; }
 
 /* Browsers sem View Transitions: a página nova entra com o mesmo efeito. */
-.page-enter { animation: page-in var(--dur-base) var(--ease-out) backwards; }
+.menu-enter { animation: page-in var(--dur-base) var(--ease-out) backwards; }
 
 /* Depois de trocar de página o foco vai para o título (leitores de ecrã); não precisa de contorno. */
 #conteudo h1[tabindex="-1"]:focus { outline: none; }
@@ -126,7 +134,20 @@
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }
-  .page-enter { animation: none; }
+  .menu-enter { animation: none; }
+}
+@layer components {
+  .press {
+    transition:
+            color var(--dur-fast) var(--ease-out),
+            background-color var(--dur-fast) var(--ease-out),
+            border-color var(--dur-fast) var(--ease-out),
+            scale var(--dur-fast) var(--ease-out);
+  }
+  .press:active:not(:disabled) { scale: 0.97; }
+  @media (prefers-reduced-motion: reduce) {
+    .press:active:not(:disabled) { scale: none; }
+  }
 }
 
 /* ---------- Simulação (quiz) ----------

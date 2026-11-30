@@ -585,7 +585,7 @@ function Stat({ label, value, description, active }: StatProps) {
         <div className="py-6 sm:px-6 sm:first:pl-0">
             <p className="font-mono text-xs text-ink-soft">{label}</p>
             <output
-                className={`mt-2 block text-5xl font-bold tracking-tight transition-colors duration-700 motion-reduce:transition-none ${
+                className={`mt-2 block text-5xl font-bold tracking-tight transition-colors duration-[var(--dur-slow)] motion-reduce:transition-none ${
                     flash ? "text-rust" : "text-ink"
                 }`}
             >
@@ -607,7 +607,7 @@ function StageCard({ index, name, sub, state }: StageCardProps) {
     const st = STATE[state];
     return (
         <div
-            className={`flex h-full min-h-28 flex-col justify-between border border-t-4 border-line p-4 transition-colors duration-300 motion-reduce:transition-none ${st.box}`}
+            className={`flex h-full min-h-28 flex-col justify-between border border-t-4 border-line p-4 transition-colors duration-[var(--dur-base)] motion-reduce:transition-none ${st.box}`}
         >
             <div className="flex items-start justify-between gap-2 font-mono text-xs">
                 <span className="text-ink-soft">{String(index + 1).padStart(2, "0")}</span>

@@ -36,6 +36,7 @@ import {
 } from "./estadoSala";
 import { MapaCompacto, MapaLegenda, MapaSvg, MapaTexto, type Inspecao } from "./Mapa";
 import "./sala.css";
+import {Link} from "@tanstack/react-router";
 
 // "Sala da Plataforma": o visitante faz de equipa de plataforma durante um turno.
 // O jogo alterna decisões (sem pressa) e incidentes (20 s para responder). A confiança das
@@ -678,9 +679,9 @@ export default function SimulacaoPlataforma() {
           <button type="button" onClick={comecar} className="sala-btn">
             Começar o turno <span aria-hidden>→</span>
           </button>
-          <a href="/platform" className="sala-link">
+          <Link to="/platform" className="sala-link">
             Rever Platform Engineering
-          </a>
+          </Link>
         </div>
       </>
     );
@@ -802,9 +803,9 @@ export default function SimulacaoPlataforma() {
               </p>
               <p className="mt-2 leading-relaxed">{decisao.conceito.texto}</p>
               <p className="mt-1 text-sm text-[var(--s-ink-2)]">No mapa: {zonas[decisao.id].nos.map((n) => nos[n].nome).join(", ")}.</p>
-              <a href={decisao.conceito.href} className="sala-link">
+              <Link to={decisao.conceito.href.split("#")[0]} hash={decisao.conceito.href.split("#")[1]} className="sala-link">
                 Ler na página de Platform Engineering
-              </a>
+              </Link>
             </div>
 
             <details className="sala-detalhes">
@@ -1050,9 +1051,9 @@ export default function SimulacaoPlataforma() {
           <button type="button" onClick={recomecar} className="sala-btn">
             {semVidas ? "Tentar outra vez" : "Recomeçar o turno"} <span aria-hidden>↻</span>
           </button>
-          <a href="/quiz" className="sala-link">
+          <Link to="/quiz" className="sala-link">
             Fazer o quiz
-          </a>
+          </Link>
           <a href="/platform" className="sala-link">
             Rever Platform Engineering
           </a>

@@ -11,7 +11,7 @@ export default function PlatformStack() {
         <li
           key={l.name}
           onMouseEnter={() => setHover(i)}
-          className={`flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-line py-4 transition-all duration-300 ${hover !== null && hover !== i ? "opacity-40" : ""}`}
+          className={`flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-line py-4 transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)] ${hover !== null && hover !== i ? "opacity-40" : ""}`}
           style={{ paddingLeft: `${i * 1.25}rem` }}
         >
           <span className={`size-2 shrink-0 translate-y-[-2px] rounded-full ${dot[l.tone]}`} />
